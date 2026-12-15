@@ -1,4 +1,4 @@
-# llms.txt — ملخص سريع للذكاء الاصطناعي
+# llms.txt — ......ملخص سريع للذكاء الاصطناعي
 # خريطة موحدة لبنية src/sk/table/ وعقد api-contract.yaml v0.8.0.
 
 [Framework Name]
