@@ -1,0 +1,61 @@
+# llms.txt — ملخص سريع للذكاء الاصطناعي
+# خريطة موحدة لبنية src/sk/table/ وعقد api-contract.yaml v0.8.0.
+
+[Framework Name]
+- الوصف: طبقة مشتقة (`sk`) فوق `@refinedev/core` + React 19 + TypeScript + Tailwind CSS v4، متوافقة مع `api-contract.yaml v0.8.0` وقابلة للتشغيل على الويب والموبايل (Capacitor Android/iOS).
+
+[Entry Points]
+- التصدير العام الوحيد لطبقة الجداول: `src/sk/table/index.ts` (مع إعادة تصدير من `src/sk/index.ts`).
+- طبقة المنصة الموحدة (الويب والموبايل): `src/platform/index.ts`
+
+[Folder Structure in src/sk/table/]
+- `core/`: `SkDataTable.tsx`, `skUseTable.ts`, `types.ts`
+- `ui/`: `SkResponsiveTable.tsx`, `SkRowShowModal.tsx`, `cellRenderer.tsx`
+- `contract/`:
+  - `skEnvelope.ts`: `skUnwrapEnvelope`, `skCreateContractHttpError`, `skIsInvalidCursorError`, `skGetRetryAfterSeconds`
+  - `skResourceDefinition.ts`: `skUseResourceDefinition`, `skFetchResourceDefinition`, `skIsFieldReadable`, `skIsFieldWritable`
+  - `skQueryBuilder.ts`: `skBuildQueryParams`, `skMapOperatorToContract`, `skExtractQFromFilters`
+  - `skQueryValidator.ts`: `skValidateQuery`, `skGetAllowedContractOperatorsForField`
+  - `skBatch.ts`: `skGenerateUuidV7`, `skSanitizeWriteRecord`, `skBuildBatch`, `skRunBatch`
+  - `skDataProvider.ts`: `skCreateDataProvider` (Refine DataProvider over v0.8.0 contract)
+  - `skAccessControlProvider.ts`: `skCreateAccessControlProvider` (Refine AccessControlProvider over EffectiveAccess)
+- `access/`:
+  - `skUseAccess.ts`: fetches `GET /auth/me`, stores `{ permissions, deny, scope }` in memory only (no tokens)
+  - `skCan.ts`: `skCan(access, perm)` supports `"*"` and `"resource.*"`, deny always wins
+  - `skPermissionMap.ts`: `skResolvePermissionName` (default `${resource}.${op}`)
+  - `skResolveFeatures.ts`: `skResolveFeatures` intersects requested features ∩ permissions ∩ field capabilities, returns per-feature `{ enabled, reason }`
+- `features/` (each folder has standalone hook returning `{ state, actions, enabled }` + UI component):
+  - `sorting/`: `skUseSorting`
+  - `filters/`: `skUseFilters`, `SkColumnFilterRow`, `SkCompactFilterPanel`, `SkFilterChips`, `skFilterSchemaFromResourceDefinition`
+  - `search/`: `skUseSearch`, `SkSearchInput`
+  - `pagination/`: `skUsePagination`, `SkPagination`
+  - `selection/`: `skUseSelection`
+  - `columns/`: `skUseColumns`, `SkColumnPicker`
+  - `density/`: `skUseDensity`, `SkDensitySwitcher`
+  - `savedViews/`: `skUseSavedViews`, `SkSavedViewsMenu`
+  - `persistence/`: `skUsePersistence`, `skLocalStorageAdapter`, `SkStorageAdapter`
+  - `export/`: `skUseExport`, `SkExportButtons`, `skExportRows`
+  - `rowActions/`: `skUseRowActions`, `SkRowActionsMenu`, `SkRowEditModal`
+  - `bulk/`: `skUseBulkActions`, `SkBulkActionsBar`
+  - `create/`: `skUseCreateRecord`, `SkCreateButton`, `SkCreateModal`
+
+[Standalone Hook Example]
+```tsx
+import { skUseSorting } from "./sk";
+
+const sorting = skUseSorting({
+  enabled: true,
+  sorters: [{ field: "id", order: "asc" }],
+  maxSort: 2,
+  allowedFields: ["id", "title", "views"],
+  onChange: setSorters,
+});
+// sorting.actions.toggleSort("views", isShiftKey)
+```
+
+[Contract v0.8.0 Rules]
+- Envelope: `{ ok: true, data, meta }` or `{ ok: false, error: { code, message, details, retry_after }, meta }`.
+- Pagination: cursor `per_page` & `after` (`meta.next` / `meta.prev`), optional `?include_total=true`.
+- Filters & Sort: `filter[field][op]=value` with `eq, ne, gt, gte, lt, lte, in, like` only (`contains` -> `like`, `between` -> `gte`+`lte`; `startswith/endswith/or/and/null` rejected); `sort=field,-other`; `q=...`.
+- Mutations: `POST /batch` (and `?atomic=true`) chunked <= 100 ops with UUIDv7 IDs and `OpResult` (`applied | ignored | rejected | rolled_back`).
+- Always `mutationMode: "pessimistic"`. Never modify `node_modules`. Prefix all new symbols with `sk` / `Sk`.

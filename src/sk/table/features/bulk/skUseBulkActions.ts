@@ -1,0 +1,197 @@
+/** Independent bulk actions hook backed by Refine useDeleteMany (pessimistic). */
+import { useCallback, useEffect, useState } from "react";
+import { useDeleteMany, useInvalidate, type BaseRecord } from "@refinedev/core";
+import type { SkBatchRunOutcome } from "../../contract/skBatch";
+import { skGetRetryAfterSeconds } from "../../contract/skEnvelope";
+import type { SkFeatureResult, SkResourceDefinition } from "../../core/types";
+
+export interface SkBulkSummaryItem {
+  id: string;
+  message: string;
+}
+
+export interface SkBulkSummary {
+  appliedCount: number;
+  ignoredCount: number;
+  rejected: SkBulkSummaryItem[];
+}
+
+export interface SkUseBulkActionsOptions<TData extends BaseRecord = BaseRecord> {
+  enabled?: boolean;
+  canDelete?: boolean;
+  resource?: string;
+  resourceDefinition?: SkResourceDefinition | null;
+  selectedRows?: TData[];
+  selectedKeys?: string[];
+  rowKey?: (row: TData) => string | number;
+  onBulkDelete?: (rows: TData[]) => void | Promise<void>;
+  onLocalBulkDelete?: (ids: string[]) => void;
+  onKeepRejectedIds?: (rejectedIds: string[]) => void;
+}
+
+export interface SkBulkActionsState {
+  confirmBulkDelete: boolean;
+  isDeleting: boolean;
+  lastSummary: SkBulkSummary | null;
+  retryAfterSeconds: number;
+}
+
+export interface SkBulkActionsActions {
+  requestBulkDelete: () => void;
+  cancelBulkDelete: () => void;
+  confirmBulkDeleteAction: () => Promise<void>;
+  clearSummary: () => void;
+}
+
+export function skUseBulkActions<TData extends BaseRecord = BaseRecord>({
+  enabled = true,
+  canDelete = true,
+  resource,
+  resourceDefinition,
+  selectedRows = [],
+  selectedKeys = [],
+  rowKey = (row) => (row.id as string | number) ?? JSON.stringify(row),
+  onBulkDelete,
+  onLocalBulkDelete,
+  onKeepRejectedIds,
+}: SkUseBulkActionsOptions<TData> = {}): SkFeatureResult<
+  SkBulkActionsState,
+  SkBulkActionsActions
+> {
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [lastSummary, setLastSummary] = useState<SkBulkSummary | null>(null);
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
+
+  const { mutateAsync: deleteManyAsync, mutation } = useDeleteMany<TData>();
+  const invalidate = useInvalidate();
+
+  useEffect(() => {
+    if (!enabled || retryAfterSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setRetryAfterSeconds((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [enabled, retryAfterSeconds]);
+
+  const requestBulkDelete = useCallback(() => {
+    if (!enabled || !canDelete || selectedKeys.length === 0) return;
+    setConfirmBulkDelete(true);
+  }, [canDelete, enabled, selectedKeys.length]);
+
+  const cancelBulkDelete = useCallback(() => {
+    setConfirmBulkDelete(false);
+  }, []);
+
+  const clearSummary = useCallback(() => {
+    setLastSummary(null);
+  }, []);
+
+  const confirmBulkDeleteAction = useCallback(async () => {
+    if (!enabled || !canDelete || selectedKeys.length === 0 || retryAfterSeconds > 0) return;
+
+    try {
+      if (onBulkDelete) {
+        await onBulkDelete(selectedRows);
+        setLastSummary({
+          appliedCount: selectedRows.length,
+          ignoredCount: 0,
+          rejected: [],
+        });
+        onKeepRejectedIds?.([]);
+      } else if (resource) {
+        const ids =
+          selectedRows.length > 0 ? selectedRows.map((r) => rowKey(r)) : selectedKeys;
+        const resp = await deleteManyAsync({
+          resource,
+          ids,
+          mutationMode: "pessimistic",
+          meta: { resourceDefinition },
+        });
+        const outcome = (resp as unknown as { batchOutcome?: SkBatchRunOutcome<TData> })
+          .batchOutcome;
+        if (outcome) {
+          const rejected = outcome.rejected.map((r) => ({
+            id: String(r.id ?? ""),
+            message: r.error?.message ?? r.reason ?? "Rejected",
+          }));
+          setLastSummary({
+            appliedCount: outcome.applied.length,
+            ignoredCount: outcome.ignored.length,
+            rejected,
+          });
+          onKeepRejectedIds?.(rejected.map((r) => r.id).filter(Boolean));
+        } else {
+          setLastSummary({
+            appliedCount: ids.length,
+            ignoredCount: 0,
+            rejected: [],
+          });
+          onKeepRejectedIds?.([]);
+        }
+        await invalidate({ resource, invalidates: ["list"] });
+      } else {
+        onLocalBulkDelete?.(selectedKeys);
+        setLastSummary({
+          appliedCount: selectedKeys.length,
+          ignoredCount: 0,
+          rejected: [],
+        });
+        onKeepRejectedIds?.([]);
+      }
+      setConfirmBulkDelete(false);
+    } catch (err) {
+      const retrySec = skGetRetryAfterSeconds(err);
+      if (retrySec) {
+        setRetryAfterSeconds(retrySec);
+      }
+    }
+  }, [
+    canDelete,
+    deleteManyAsync,
+    enabled,
+    invalidate,
+    onBulkDelete,
+    onKeepRejectedIds,
+    onLocalBulkDelete,
+    resource,
+    resourceDefinition,
+    retryAfterSeconds,
+    rowKey,
+    selectedKeys,
+    selectedRows,
+  ]);
+
+  if (!enabled) {
+    return {
+      enabled: false,
+      state: {
+        confirmBulkDelete: false,
+        isDeleting: false,
+        lastSummary: null,
+        retryAfterSeconds: 0,
+      },
+      actions: {
+        requestBulkDelete: () => {},
+        cancelBulkDelete: () => {},
+        confirmBulkDeleteAction: async () => {},
+        clearSummary: () => {},
+      },
+    };
+  }
+
+  return {
+    enabled: true,
+    state: {
+      confirmBulkDelete,
+      isDeleting: mutation.isPending,
+      lastSummary,
+      retryAfterSeconds,
+    },
+    actions: {
+      requestBulkDelete,
+      cancelBulkDelete,
+      confirmBulkDeleteAction,
+      clearSummary,
+    },
+  };
+}

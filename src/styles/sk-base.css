@@ -1,0 +1,473 @@
+/* ==========================================================================
+   sk-base.css — الأساس المتجاوب والجاهز للموبايل لإضافات sk
+   - Reset موحّد داخل @layer base لعدم التعارض مع أدوات Tailwind
+   - مسافات وخطوط مرنة مضغوطة عبر clamp() تمنع خروج العناصر عن حاوياتها (divs)
+   - Safe-area insets للحواف العلوية والسفلية والجانبية (Android/iOS Notch)
+   - وحدة dvh للارتفاعات الكاملة وContainer Queries (cqi) للمكونات
+   ========================================================================== */
+
+:root {
+  /* مقاييس الخطوط المرنة (Fluid Typography) */
+  --sk-text-xs: clamp(0.72rem, 0.7rem + 0.1vw, 0.78rem);
+  --sk-text-sm: clamp(0.8rem, 0.78rem + 0.15vw, 0.9rem);
+  --sk-text-base: clamp(0.9rem, 0.86rem + 0.2vw, 0.98rem);
+  --sk-text-lg: clamp(1rem, 0.94rem + 0.35vw, 1.2rem);
+  --sk-text-xl: clamp(1.15rem, 1.04rem + 0.65vw, 1.5rem);
+  --sk-text-2xl: clamp(1.35rem, 1.15rem + 1.1vw, 1.9rem);
+
+  /* مقاييس المسافات المرنة المصغرة (Minimal Fluid Spacing) */
+  --sk-space-1: clamp(0.125rem, 0.1rem + 0.12vw, 0.25rem);
+  --sk-space-2: clamp(0.25rem, 0.2rem + 0.2vw, 0.45rem);
+  --sk-space-3: clamp(0.375rem, 0.3rem + 0.3vw, 0.65rem);
+  --sk-space-4: clamp(0.5rem, 0.4rem + 0.45vw, 0.85rem);
+  --sk-space-5: clamp(0.75rem, 0.6rem + 0.6vw, 1.2rem);
+  --sk-space-6: clamp(1rem, 0.8rem + 0.85vw, 1.6rem);
+
+  /* حواف الأمان للأجهزة ذات النتوء والشاشات الكاملة (Safe Area Insets) */
+  --sk-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sk-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sk-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --sk-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sk-safe-inline-start: var(--sk-safe-left);
+  --sk-safe-inline-end: var(--sk-safe-right);
+}
+
+:dir(rtl) {
+  --sk-safe-inline-start: var(--sk-safe-right);
+  --sk-safe-inline-end: var(--sk-safe-left);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body,
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  figure,
+  blockquote {
+    margin: 0;
+  }
+
+  body {
+    font-size: var(--sk-text-base);
+    line-height: 1.55;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img,
+  picture,
+  video,
+  canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    max-width: 100%;
+  }
+}
+
+.sk-app-root {
+  min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-app-root > *,
+.sk-shell > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* فئات الخطوط المرنة */
+.sk-title-xl {
+  font-size: var(--sk-text-xl);
+  line-height: 1.3;
+}
+
+.sk-title-2xl {
+  font-size: var(--sk-text-2xl);
+  line-height: 1.2;
+}
+
+.sk-body-fluid {
+  font-size: var(--sk-text-sm);
+}
+
+/* ==========================================================================
+   بنية الصفحة (Media Queries لبنية الغلاف: الرأس، الدرج الجانبي، الشريط السفلي)
+   ========================================================================== */
+
+.sk-header {
+  padding-top: calc(var(--sk-space-2) + var(--sk-safe-top));
+  padding-bottom: var(--sk-space-2);
+  padding-inline-start: calc(var(--sk-space-2) + var(--sk-safe-inline-start));
+  padding-inline-end: calc(var(--sk-space-2) + var(--sk-safe-inline-end));
+}
+
+.sk-shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--sk-space-2);
+  align-items: start;
+  max-width: 82rem;
+  width: 100%;
+  margin-inline: auto;
+  padding-top: var(--sk-space-2);
+  padding-bottom: calc(var(--sk-space-2) + var(--sk-safe-bottom));
+  padding-inline-start: var(--sk-safe-inline-start);
+  padding-inline-end: var(--sk-safe-inline-end);
+}
+
+@media (min-width: 40rem) {
+  .sk-shell {
+    gap: var(--sk-space-3);
+    padding-inline-start: calc(var(--sk-space-2) + var(--sk-safe-inline-start));
+    padding-inline-end: calc(var(--sk-space-2) + var(--sk-safe-inline-end));
+  }
+}
+
+.sk-mobile-menu-btn {
+  display: none;
+}
+
+.sk-drawer-backdrop {
+  display: none;
+}
+
+.sk-sidebar-close-btn {
+  display: none;
+}
+
+/* الشريط السفلي الثابت للإجراءات الرئيسية على الشاشات الصغيرة */
+.sk-mobile-bottom-bar {
+  display: none;
+}
+
+@media (max-width: 60rem) {
+  .sk-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .sk-mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sk-sidebar-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sk-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    width: min(288px, 84vw);
+    height: 100dvh;
+    max-width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 0;
+    border-inline-end: 1px solid #e2e8f0;
+    padding-top: calc(0.5rem + var(--sk-safe-top));
+    padding-bottom: calc(0.5rem + var(--sk-safe-bottom));
+    padding-inline-start: calc(0.5rem + var(--sk-safe-inline-start));
+    padding-inline-end: 0.5rem;
+    transform: translateX(105%);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :dir(ltr) .sk-sidebar {
+    transform: translateX(-105%);
+  }
+
+  .sk-sidebar[data-open="true"] {
+    transform: translateX(0);
+  }
+
+  .sk-drawer-backdrop[data-open="true"] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background-color: rgba(15, 23, 42, 0.45);
+  }
+
+  /* أهداف اللمس ومنع تكبير iOS مع منع خروج الأزرار الصغيرة خارج الحاويات */
+  .sk-touch-target,
+  .sk-sidebar button,
+  .sk-table-container button:not(.sk-inline-btn) {
+    min-height: 44px;
+  }
+
+  .sk-table-container input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .sk-table-container select,
+  .sk-table-container textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  .sk-touch-target,
+  .sk-table-container button:not(.sk-inline-btn) {
+    min-height: 44px;
+  }
+
+  .sk-table-container input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .sk-table-container select,
+  .sk-table-container textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+
+/* ==========================================================================
+   Container Queries للمكونات (الجداول والفلاتر تستجيب لعرض حاويتها بـ cqi)
+   ========================================================================== */
+
+.sk-table-container {
+  container-type: inline-size;
+  container-name: sk-table;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  touch-action: pan-x pan-y;
+}
+
+.sk-filter-host {
+  container-type: inline-size;
+  container-name: sk-filter;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sk-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* وضع scroll: الجدول يمتلك min-width داخل غلاف overflow-x:auto */
+.sk-table-container[data-mode="scroll"] .sk-table,
+.sk-table-container[data-effective-mode="scroll"] .sk-table {
+  min-width: 680px;
+}
+
+/* تثبيت العمود الأول وعمود الإجراءات في وضع التمرير الأفقي */
+.sk-table-container[data-effective-mode="scroll"] .sk-sticky-start {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  background-color: #ffffff;
+  border-inline-end: 1px solid #e2e8f0;
+}
+
+.sk-table-container[data-effective-mode="scroll"] thead .sk-sticky-start,
+.sk-table-container[data-effective-mode="scroll"] thead .sk-sticky-end {
+  z-index: 4;
+  background-color: #f8fafc;
+}
+
+.sk-table-container[data-effective-mode="scroll"] .sk-sticky-end {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 2;
+  background-color: #ffffff;
+  border-inline-start: 1px solid #e2e8f0;
+}
+
+/* كثافة الصفوف (Density): مضغوط / عادي / مريح بحشوات مصغرة */
+.sk-table th,
+.sk-table td {
+  padding-inline: clamp(0.35rem, 1cqi, 0.7rem);
+  padding-block: clamp(0.35rem, 0.8cqi, 0.6rem);
+}
+
+.sk-table-container[data-density="compact"] .sk-table th,
+.sk-table-container[data-density="compact"] .sk-table td {
+  padding-inline: clamp(0.25rem, 0.8cqi, 0.5rem);
+  padding-block: 0.25rem;
+}
+
+.sk-table-container[data-density="comfortable"] .sk-table th,
+.sk-table-container[data-density="comfortable"] .sk-table td {
+  padding-inline: clamp(0.5rem, 1.4cqi, 0.95rem);
+  padding-block: 0.7rem;
+}
+
+/* وضع cards: يتحول الجدول إلى بطاقات مكدسة عندما يكون عرض الحاوية < 600px */
+@container sk-table (max-width: 599px) {
+  .sk-table-container[data-effective-mode="cards"] .sk-table,
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody,
+  .sk-table-container[data-effective-mode="cards"] .sk-table tr,
+  .sk-table-container[data-effective-mode="cards"] .sk-table td {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table thead {
+    display: none;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.375rem;
+    background-color: #f8fafc;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody tr {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.375rem;
+    background-color: #ffffff;
+    padding-block: 0.125rem;
+    overflow: hidden;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+    padding-block: 0.375rem;
+    text-align: end;
+    border-bottom: 1px solid #f1f5f9;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody td > * {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody td[data-empty="true"] {
+    display: block;
+    text-align: center;
+  }
+
+  .sk-table-container[data-effective-mode="cards"] .sk-table tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: var(--sk-text-xs);
+    font-weight: 600;
+    color: #64748b;
+    text-align: start;
+    flex-shrink: 0;
+  }
+
+  /* الشريط السفلي الثابت للإجراءات على الحاويات الصغيرة */
+  .sk-mobile-bottom-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    max-width: 100%;
+    min-width: 0;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.375rem;
+    padding-bottom: calc(0.375rem + var(--sk-safe-bottom));
+    padding-inline-start: calc(0.5rem + var(--sk-safe-inline-start));
+    padding-inline-end: calc(0.5rem + var(--sk-safe-inline-end));
+  }
+
+  .sk-table-container input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .sk-table-container select,
+  .sk-table-container textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .sk-table-container button:not(.sk-inline-btn) {
+    min-height: 44px;
+  }
+}
+
+.sk-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+  padding-inline-start: calc(0.5rem + var(--sk-safe-inline-start));
+  padding-inline-end: calc(0.5rem + var(--sk-safe-inline-end));
+  padding-top: 0.5rem;
+  padding-bottom: calc(0.5rem + var(--sk-safe-bottom));
+}
+
+@container sk-table (max-width: 440px) {
+  .sk-table-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* على الشاشات أقل من 640px: إبقاء حشوة داخلية ~6px–8px للجدول الممتد بعرض الشاشة */
+@media (max-width: 39.999rem) {
+  .sk-table-container[data-edge-mobile="true"] .sk-table th,
+  .sk-table-container[data-edge-mobile="true"] .sk-table td {
+    padding-inline: 0.4rem;
+  }
+
+  .sk-table-container[data-edge-mobile="true"][data-effective-mode="cards"] .sk-table tbody {
+    padding: 0.375rem;
+  }
+
+  .sk-table-container[data-edge-mobile="true"][data-effective-mode="cards"] .sk-table tbody td {
+    padding-inline: 0.5rem;
+  }
+
+  .sk-table-container[data-edge-mobile="true"] .sk-table-footer {
+    padding-inline-start: calc(0.5rem + var(--sk-safe-inline-start));
+    padding-inline-end: calc(0.5rem + var(--sk-safe-inline-end));
+  }
+}

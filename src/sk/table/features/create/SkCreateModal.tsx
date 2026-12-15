@@ -1,0 +1,192 @@
+/** Create record modal omitting read-only fields and surfacing field/429 errors. */
+import React, { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import type { SkResourceDefinition, SkResponsiveColumn } from "../../core/types";
+
+export interface SkCreateModalProps<TData extends Record<string, any> = Record<string, any>> {
+  enabled?: boolean;
+  isOpen: boolean;
+  columns: SkResponsiveColumn<TData>[];
+  resourceDefinition?: SkResourceDefinition | null;
+  isSubmitting: boolean;
+  fieldErrors: Record<string, string | string[]>;
+  formError: string | null;
+  retryAfterSeconds: number;
+  onSubmit: (values: Partial<TData>) => void;
+  onClose: () => void;
+  isAr?: boolean;
+}
+
+export function SkCreateModal<TData extends Record<string, any> = Record<string, any>>({
+  enabled = true,
+  isOpen,
+  columns,
+  resourceDefinition,
+  isSubmitting,
+  fieldErrors,
+  formError,
+  retryAfterSeconds,
+  onSubmit,
+  onClose,
+  isAr = true,
+}: SkCreateModalProps<TData>) {
+  const [draft, setDraft] = useState<Record<string, unknown>>({});
+
+  useEffect(() => {
+    if (isOpen) {
+      const initial: Record<string, unknown> = {};
+      columns.forEach((col) => {
+        const def = resourceDefinition?.fields[col.key];
+        if (def?.options && def.options.length > 0) {
+          initial[col.key] = def.options[0].value;
+        } else if (def?.type === "bool" || col.cellType === "boolean") {
+          initial[col.key] = false;
+        }
+      });
+      setDraft(initial);
+    }
+  }, [columns, isOpen, resourceDefinition]);
+
+  if (!enabled || !isOpen) return null;
+
+  const writableFields = columns.filter((col) => {
+    if (col.key === "id" || col.key === "createdAt") return false;
+    const def = resourceDefinition?.fields[col.key];
+    return def ? def.write !== false : true;
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (retryAfterSeconds > 0 || isSubmitting) return;
+    const payload: Record<string, unknown> = {};
+    for (const col of writableFields) {
+      const val = draft[col.key];
+      if (val !== undefined && val !== "") {
+        payload[col.key] = val;
+      }
+    }
+    onSubmit(payload as Partial<TData>);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50">
+          <h3 className="text-sm font-bold text-slate-900">
+            {isAr ? "إنشاء سجل جديد" : "Create New Record"}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isAr ? "إغلاق" : "Close"}
+            className="p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-4 space-y-3 max-h-[75dvh] overflow-y-auto">
+          {formError && (
+            <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              {formError}
+            </div>
+          )}
+
+          {writableFields.map((col) => {
+            const def = resourceDefinition?.fields[col.key];
+            const errMsg = fieldErrors[col.key];
+            const val = draft[col.key];
+
+            return (
+              <div key={col.key} className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  {col.header}
+                  {def?.required && <span className="text-rose-600 ms-1">*</span>}
+                </label>
+
+                {def?.options && def.options.length > 0 ? (
+                  <select
+                    value={String(val ?? "")}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, [col.key]: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                  >
+                    {def.options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {isAr ? opt.label : opt.labelEn ?? opt.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : def?.type === "bool" || col.cellType === "boolean" ? (
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(val)}
+                      onChange={(e) => setDraft((prev) => ({ ...prev, [col.key]: e.target.checked }))}
+                    />
+                    <span>{isAr ? "مفعّل" : "Enabled"}</span>
+                  </label>
+                ) : (
+                  <input
+                    type={def?.type === "int" || def?.type === "decimal" || col.cellType === "number" ? "number" : "text"}
+                    value={val === undefined || val === null ? "" : String(val)}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        [col.key]:
+                          def?.type === "int" || def?.type === "decimal" || col.cellType === "number"
+                            ? Number(e.target.value)
+                            : e.target.value,
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                  />
+                )}
+
+                {errMsg && (
+                  <p className="text-[11px] text-rose-600">
+                    {Array.isArray(errMsg) ? errMsg.join(", ") : errMsg}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50"
+            >
+              {isAr ? "إلغاء" : "Cancel"}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || retryAfterSeconds > 0}
+              className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-40"
+            >
+              {retryAfterSeconds > 0
+                ? isAr
+                  ? `انتظر ${retryAfterSeconds}ث`
+                  : `Wait ${retryAfterSeconds}s`
+                : isSubmitting
+                ? isAr
+                  ? "جارٍ الإنشاء..."
+                  : "Creating..."
+                : isAr
+                ? "إنشاء"
+                : "Create"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
