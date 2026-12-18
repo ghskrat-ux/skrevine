@@ -25,8 +25,9 @@
        - `columns` (مصفوفة `SkResponsiveColumn[]` مع `key, header, priority, cellType, cellOptions, render`)
        - `resource` (لربطه بالسيرفر عبر Refine) أو `data` (للوضع المحلي)
        - `features`: `{ sorting, filters, search, pagination, selection: "multiple" | "single" | "none", columnPicker, density, export: ["csv", "xlsx"] | boolean, rowActions, create, savedViews, import, bulkEdit }`
-       - اختياري: `apiUrl`, `getHeaders`, `persistKey`, `includeTotal`, `columnFilters`, `onExportFile`, `isAr`
-     - عند بناء جدول مخصص بالكامل استخدم `skUseTable({ ... })` واربط مخرجاته بـ `<SkResponsiveTable />`.
+      - `toolbar`: `{ overflow: "auto" | "always" | "never", maxVisible?: number, actionPriorities?: Record<string, "primary" | "secondary" | "overflow"> }`
+      - اختياري: `apiUrl`, `getHeaders`, `persistKey`, `includeTotal`, `columnFilters`, `onExportFile`, `isAr`
+      - عند بناء جدول مخصص بالكامل استخدم `skUseTable({ ... })` واربط مخرجاته بـ `<SkResponsiveTable />`.
 
    • الخطافات المستقلة (عند طلب ميزة مفردة بدون `<SkDataTable />`):
      - كل خطاف يرجع `{ state, actions, enabled }` (وإذا كانت `enabled: false` لا ينفذ شيئاً):
@@ -37,15 +38,20 @@
      - `skUseExport` + `SkExportButtons` | `skUseRowActions` + `SkRowActionsMenu` + `SkRowEditModal`
      - `skUseBulkActions` + `SkBulkActionsBar` | `skUseCreateRecord` + `SkCreateButton` + `SkCreateModal`
      - `skUseImport` + `SkImportButton` + `SkImportWizard` | `skUseBulkEdit` + `SkBulkEditModal`
-     - `SkRowShowModal`
+     - `SkToolbar` | `SkActionGroup` | `SkOverflowMenu` | `skUseToolbarActions` | `SkRowShowModal`
 
-2. حدود استطاعة الإضافة (ما تدعمه الإضافة):
+2. معيار التحكم بكثافة الأدوات والإفصاح التدريجي (Progressive Disclosure — معيار دائم):
+   - يظهر شريط الأدوات في سطر واحد غير ملتف مع إظهار الإجراءات الأساسية (`primary`: الإنشاء، البحث، التصفية على الشاشات الضيقة) وتجميع الإجراءات المتقاربة (`البيانات` للاستيراد والتصدير، `العرض` للأعمدة والكثافة والعروض المحفوظة).
+   - الإجراءات التي لا تتسع لعرض الحاوية تنتقل تلقائياً عبر نمط Priority+ إلى قائمة "المزيد" (`SkOverflowMenu`) المتوافقة مع WAI-ARIA ولوحة المفاتيح، ولا يتجاوز العمق مستويين.
+   - يمكن ضبط أولوية كل إجراء أو سلوك القائمة عبر الخاصية `toolbar={{ overflow, maxVisible, actionPriorities }}` في `<SkDataTable />`.
+
+3. حدود استطاعة الإضافة (ما تدعمه الإضافة):
    - عرض الجداول المتجاوبة (`auto | scroll | cards | collapse`) مع دعم RTL/LTR.
    - الفرز متعدد الأعمدة، الفلترة (`eq, ne, gt, gte, lt, lte, in, like` و `contains/between` محولتين للعقد)، البحث العام `q`، وترقيم Cursor (`per_page`, `after`, `include_total`).
    - التحقق التلقائي من الصلاحيات (`/auth/me`) وحقول المورد (`/resources/:resource`) وإخفاء الحقول غير القابلة للقراءة/الحساسة.
-   - التحديد المفرد والمتعدد، إجراءات الصف (عرض/تعديل/حذف عبر نافذة منبثقة)، الإنشاء، الحذف الجماعي، التعديل الجماعي (`SkBulkEditModal`)، التصدير (`CSV/XLSX`)، والاستيراد من Excel/CSV بخطوات معالج (`SkImportWizard`)، وحفظ العروض والمظهر.
+   - التحديد المفرد والمتعدد، إجراءات الصف (عرض/تعديل كأيقونات مباشرة + حذف في قائمة `⋯`)، الإنشاء، الحذف الجماعي، التعديل الجماعي (`SkBulkEditModal`)، التصدير (`CSV/XLSX`)، والاستيراد من Excel/CSV بخطوات معالج (`SkImportWizard`)، وحفظ العروض والمظهر.
 
-3. قاعدة الطلبات خارج الاستطاعة (مهم جداً):
+4. قاعدة الطلبات خارج الاستطاعة (مهم جداً):
    - إذا طلب المستخدم ميزة **خارج استطاعة الإضافة** (على سبيل المثال لا الحصر: تعديل الخلايا مباشرة داخل الجدول Inline Cell Editing، دمج خلايا أو رؤوس متعددة المستويات، جداول Pivot أو التجميع الشجري Tree/Grouping، سحب وإفلات لترتيب الصفوف، رسم مخططات بيانية داخل الجدول، تصدير PDF، أو تغيير بروتوكول الاستجابة عن عقد `api-contract.yaml v0.8.0`):
      1) **توقف فوراً ولا تعدّل أي ملف داخل `src/sk/` أو `node_modules/`** ولا تحاول ترقيع الإضافة أو إضافة منطق داخلي لها.
      2) **أظهر للمستخدم ملاحظة واضحة وصريحة** توضح أن الميزة المطلوبة خارج نطاق استطاعة إضافة `sk` الحالية، واذكر أقرب بديل مدعوم داخل الإضافة إن وجد (مثل: استخدام `SkRowEditModal` أو `SkBulkEditModal` بدلاً من التحرير المباشر في الخلية، أو استخدام `render` المخصص للعمود للعرض فقط).

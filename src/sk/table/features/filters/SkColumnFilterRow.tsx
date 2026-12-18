@@ -1,5 +1,6 @@
 /** Column filter row, individual filter input, and compact filter panel components. */
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, Filter, RotateCcw, X } from "lucide-react";
 import type { SkColumnFilterConfig, SkFilterOperator, SkUseFiltersReturn } from "../../core/types";
 import { getAllowedOperatorsForType, getDefaultOperatorForType } from "./skUseFilters";
@@ -23,6 +24,10 @@ interface SkCompactFilterPanelProps {
   skFilters: SkUseFiltersReturn;
   isAr?: boolean;
   enabled?: boolean;
+  bottomSheet?: boolean;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }
 
 const OPERATOR_LABELS: Record<SkFilterOperator, { ar: string; en: string }> = {
@@ -257,67 +262,160 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
   skFilters,
   isAr = true,
   enabled = true,
+  bottomSheet = false,
+  isOpen: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
 }) => {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === "function" ? next(open) : next;
+    if (controlledOpen === undefined) setInternalOpen(resolved);
+    onOpenChange?.(resolved);
+  };
+
+  useEffect(() => {
+    if (!bottomSheet || !open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  });
 
   if (!enabled) return null;
   const filterableColumns = columns.filter((col) => skFilters.hasColumnFilter(col.key));
   if (filterableColumns.length === 0) return null;
 
+  const filterInputsGrid = (
+    <div className="grid grid-cols-1 gap-3">
+      {filterableColumns.map((col) => {
+        const config = skFilters.getColumnConfig(col.key);
+        if (!config) return null;
+        return (
+          <div key={col.key} className="w-full space-y-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              {col.label ?? col.key}
+            </label>
+            <SkColumnFilterInput
+              field={col.key}
+              config={config}
+              skFilters={skFilters}
+              isAr={isAr}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const sheetPortal =
+    bottomSheet && open ? (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={isAr ? "تصفية السجلات" : "Filter records"}
+        className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/50"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setOpen(false);
+        }}
+      >
+        <div className="sk-bottom-sheet bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 rounded-t-2xl shadow-2xl max-h-[82dvh] flex flex-col w-full">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-2">
+              <Filter className="w-4 h-4 text-sky-600" />
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                {isAr ? "تصفية" : "Filters"}
+                {skFilters.activeCount > 0 ? ` (${skFilters.activeCount})` : ""}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {skFilters.activeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => skFilters.clearAllFilters()}
+                  className="sk-inline-btn sk-focus-ring inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{isAr ? "مسح الكل" : "Clear all"}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={isAr ? "إغلاق" : "Close"}
+                className="sk-touch-target sk-focus-ring inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-y-auto px-4 py-3 flex-1">{filterInputsGrid}</div>
+
+          <div className="px-4 pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="sk-touch-target sk-focus-ring w-full sm:w-auto px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700"
+            >
+              {isAr ? "تم" : "Done"}
+            </button>
+          </div>
+        </div>
+      </div>
+    ) : null;
+
+  if (bottomSheet && hideTrigger) {
+    return sheetPortal && typeof document !== "undefined" && document.body
+      ? createPortal(sheetPortal, document.body)
+      : sheetPortal;
+  }
+
   return (
     <div className="sk-filter-host border-b border-slate-200 bg-slate-50 px-2 py-2 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
-        >
-          <Filter className="w-3.5 h-3.5 text-sky-600" />
-          <span>
-            {isAr ? "فلترة" : "Filter"}
-            {skFilters.activeCount > 0 ? ` (${skFilters.activeCount})` : ""}
-          </span>
-          {open ? (
-            <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          )}
-        </button>
-
-        {skFilters.activeCount > 0 && (
+      {!hideTrigger && (
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => skFilters.clearAllFilters()}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-md whitespace-nowrap"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="sk-touch-target sk-focus-ring inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{isAr ? "مسح الكل" : "Clear all"}</span>
+            <Filter className="w-3.5 h-3.5 text-sky-600" />
+            <span>
+              {isAr ? "تصفية" : "Filters"}
+              {skFilters.activeCount > 0 ? ` (${skFilters.activeCount})` : ""}
+            </span>
+            {open ? (
+              <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            )}
           </button>
-        )}
-      </div>
 
-      {open && (
-        <div className="grid grid-cols-1 gap-3 pt-2 border-t border-slate-200">
-          {filterableColumns.map((col) => {
-            const config = skFilters.getColumnConfig(col.key);
-            if (!config) return null;
-            return (
-              <div key={col.key} className="w-full space-y-1">
-                <label className="block text-xs font-semibold text-slate-700">
-                  {col.label ?? col.key}
-                </label>
-                <SkColumnFilterInput
-                  field={col.key}
-                  config={config}
-                  skFilters={skFilters}
-                  isAr={isAr}
-                />
-              </div>
-            );
-          })}
+          {skFilters.activeCount > 0 && (
+            <button
+              type="button"
+              onClick={() => skFilters.clearAllFilters()}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-md whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{isAr ? "مسح الكل" : "Clear all"}</span>
+            </button>
+          )}
         </div>
       )}
+
+      {!bottomSheet && open && (
+        <div className="pt-2 border-t border-slate-200">{filterInputsGrid}</div>
+      )}
+
+      {sheetPortal &&
+        (typeof document !== "undefined" && document.body
+          ? createPortal(sheetPortal, document.body)
+          : sheetPortal)}
     </div>
   );
 };

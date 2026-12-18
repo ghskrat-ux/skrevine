@@ -45,6 +45,9 @@ export interface SkResponsiveTableProps<TData extends Record<string, any> = Reco
   onRetry?: () => void;
   emptyMessage?: string;
   footer?: React.ReactNode;
+  filterOpen?: boolean;
+  onFilterOpenChange?: (open: boolean) => void;
+  hideCompactFilterTrigger?: boolean;
   edgeToEdgeMobile?: boolean;
   isAr?: boolean;
 }
@@ -83,6 +86,9 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
   onRetry,
   emptyMessage,
   footer,
+  filterOpen,
+  onFilterOpenChange,
+  hideCompactFilterTrigger = false,
   edgeToEdgeMobile = false,
   isAr = true,
 }: SkResponsiveTableProps<TData>) {
@@ -152,7 +158,9 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
   const showExpandColumn = effectiveMode === "collapse" && collapsedColumns.length > 0;
   const showSelectionColumn = selectionMode !== "none";
   const showActionsColumn = Boolean(renderRowActions);
-  const showCompactFilters = Boolean(skFilters && (isCompact || effectiveMode === "cards"));
+  const showCompactFilters = Boolean(
+    skFilters && (isCompact || (width > 0 && width <= 640) || effectiveMode === "cards")
+  );
   const useSticky = effectiveMode === "scroll" && stickyColumns;
 
   const totalColSpan =
@@ -231,6 +239,10 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
         <SkCompactFilterPanel
           columns={filterDescriptors}
           skFilters={skFilters}
+          bottomSheet={width > 0 && width <= 640}
+          isOpen={filterOpen}
+          onOpenChange={onFilterOpenChange}
+          hideTrigger={hideCompactFilterTrigger}
           isAr={isAr}
         />
       )}
@@ -338,7 +350,7 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
                 })}
                 {showActionsColumn && (
                   <th
-                    className={`w-24 text-center whitespace-nowrap ${
+                    className={`w-28 text-center whitespace-nowrap ${
                       useSticky ? "sk-sticky-end" : ""
                     }`}
                   >

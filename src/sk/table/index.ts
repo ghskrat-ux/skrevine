@@ -18,3 +18,5 @@ export * from "./features/savedViews";
 export * from "./features/persistence";
 export * from "./import";
 export * from "./bulkEdit";
+export * from "./toolbar";
+

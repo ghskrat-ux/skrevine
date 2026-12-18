@@ -14,14 +14,16 @@
    - `skUseAccess`, `skCan`, `skResolvePermissionName`, `skResolveFeatures`, `skUseResourceDefinition`
 
 2) Full Table Component & Composite Hook:
-   - `<SkDataTable columns={...} resource="..." features={{ sorting, filters, search, pagination, selection, columnPicker, density, export, rowActions, create, savedViews, import, bulkEdit }} />`
+   - `<SkDataTable columns={...} resource="..." features={{ sorting, filters, search, pagination, selection, columnPicker, density, export, rowActions, create, savedViews, import, bulkEdit }} toolbar={{ overflow: "auto" | "always" | "never", maxVisible, actionPriorities }} />`
    - وضع محلي بدون سيرفر: `<SkDataTable columns={...} data={...} />`
    - جدول مخصص بالكامل: `skUseTable(...)` + `<SkResponsiveTable ... />` + `<SkRowShowModal />`
 
-3) Standalone Feature Hooks (each returns `{ state, actions, enabled }`):
+3) Progressive Disclosure Toolbar & Standalone Feature Hooks:
+   - Standard (permanent): single-row toolbar (`primary` stays visible, `Data` & `View` grouped, overflow into WAI-ARIA `SkOverflowMenu` by container width via ResizeObserver, max 2 disclosure levels).
+   - `skUseToolbarActions` (+ `SkToolbar`, `SkActionGroup`, `SkOverflowMenu`, `skComputeToolbarActions`)
    - `skUseSorting`
-   - `skUseFilters` (+ `SkColumnFilterRow`, `SkCompactFilterPanel`, `SkFilterChips`, `skFilterSchemaFromResourceDefinition`)
-   - `skUseSearch` (+ `SkSearchInput`)
+   - `skUseFilters` (+ `SkColumnFilterRow`, `SkCompactFilterPanel` with narrow bottom-sheet mode, `SkFilterChips`, `skFilterSchemaFromResourceDefinition`)
+   - `skUseSearch` (+ `SkSearchInput` with narrow expandable icon mode)
    - `skUsePagination` (+ `SkPagination`)
    - `skUseSelection`
    - `skUseColumns` (+ `SkColumnPicker`)
@@ -29,15 +31,15 @@
    - `skUseSavedViews` (+ `SkSavedViewsMenu`)
    - `skUsePersistence` (+ `skLocalStorageAdapter`)
    - `skUseExport` (+ `SkExportButtons`, `skExportRows`)
-   - `skUseRowActions` (+ `SkRowActionsMenu`, `SkRowEditModal`)
-   - `skUseBulkActions` (+ `SkBulkActionsBar`)
+   - `skUseRowActions` (+ `SkRowActionsMenu` with inline icons + overflow, `SkRowEditModal`)
+   - `skUseBulkActions` (+ `SkBulkActionsBar` with contextual selection collapse)
    - `skUseCreateRecord` (+ `SkCreateButton`, `SkCreateModal`)
    - `skUseImport` (+ `SkImportButton`, `SkImportWizard`)
    - `skUseBulkEdit` (+ `SkBulkEditModal`)
 
 [Minimal Usage Examples]
 ```tsx
-// 1. Complete server-backed table with permissions, import & bulkEdit
+// 1. Complete server-backed table with progressive toolbar overrides
 import { SkDataTable } from "./sk";
 
 <SkDataTable
@@ -46,6 +48,11 @@ import { SkDataTable } from "./sk";
     { key: "title", header: "العنوان", cellType: "text" },
     { key: "status", header: "الحالة", cellType: "badge", cellOptions: { badgeMap } },
   ]}
+  toolbar={{
+    overflow: "auto",
+    maxVisible: 4,
+    actionPriorities: { data: "secondary", view: "overflow" },
+  }}
   features={{
     sorting: true,
     filters: true,
@@ -73,5 +80,5 @@ const sorting = skUseSorting({
 ```
 
 [Structure Overview (Do Not Edit Internals)]
-- `src/sk/table/`: `index.ts` (public barrel), `core/`, `ui/`, `contract/`, `access/`, `features/` (`sorting`, `filters`, `search`, `pagination`, `selection`, `rowActions`, `bulk`, `create`, `export`, `columns`, `density`, `savedViews`, `persistence`), `import/`, `bulkEdit/`.
+- `src/sk/table/`: `index.ts` (public barrel), `core/`, `ui/`, `toolbar/`, `contract/`, `access/`, `features/` (`sorting`, `filters`, `search`, `pagination`, `selection`, `rowActions`, `bulk`, `create`, `export`, `columns`, `density`, `savedViews`, `persistence`), `import/`, `bulkEdit/`.
 - `framework-blueprint/AI_PROMPT.md`: ready-to-copy AI prompt enforcing public API usage and out-of-scope guardrail.

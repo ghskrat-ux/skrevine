@@ -248,6 +248,16 @@ export type SkSelectionMode = "none" | "single" | "multiple";
 
 export type SkExportFormat = "csv" | "xlsx";
 
+export type SkActionPriority = "primary" | "secondary" | "overflow";
+
+export type SkToolbarOverflowMode = "auto" | "always" | "never";
+
+export interface SkToolbarConfig {
+  overflow?: SkToolbarOverflowMode;
+  maxVisible?: number;
+  actionPriorities?: Partial<Record<string, SkActionPriority>>;
+}
+
 export interface SkDataTableFeatures {
   sorting?: boolean;
   filters?: boolean;

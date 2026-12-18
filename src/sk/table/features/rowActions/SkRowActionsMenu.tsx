@@ -1,4 +1,4 @@
-/** Portal-positioned row actions dropdown showing only permitted actions. */
+/** Row actions showing up to 2 inline icon buttons plus a WAI-ARIA '...' overflow menu. */
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
@@ -43,6 +43,7 @@ export const SkRowActionsMenu: React.FC<SkRowActionsMenuProps> = ({
 
   const anyAllowed =
     enabled && (allowedActions.show || allowedActions.edit || allowedActions.delete);
+  const hasOverflowActions = allowedActions.delete;
 
   const updatePosition = useCallback(() => {
     const btn = triggerRef.current;
@@ -50,8 +51,11 @@ export const SkRowActionsMenu: React.FC<SkRowActionsMenuProps> = ({
 
     const rect = btn.getBoundingClientRect();
     const menuWidth = 176;
-    const estimatedHeight = isConfirmingDelete ? 196 : 148;
-    const isRtl = window.getComputedStyle(btn).direction === "rtl";
+    const estimatedHeight = isConfirmingDelete ? 160 : 96;
+    const isRtl =
+      window.getComputedStyle
+        ? window.getComputedStyle(btn).direction === "rtl"
+        : isAr;
 
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
@@ -67,10 +71,10 @@ export const SkRowActionsMenu: React.FC<SkRowActionsMenuProps> = ({
         ? { bottom: Math.max(8, window.innerHeight - rect.top + 4) }
         : { top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 64)) }),
     });
-  }, [isConfirmingDelete]);
+  }, [isAr, isConfirmingDelete]);
 
   useLayoutEffect(() => {
-    if (!anyAllowed || !isOpen) {
+    if (!anyAllowed || !hasOverflowActions || !isOpen) {
       setMenuPos((prev) => (prev === null ? prev : null));
       return;
     }
@@ -81,95 +85,123 @@ export const SkRowActionsMenu: React.FC<SkRowActionsMenuProps> = ({
       window.removeEventListener("scroll", updatePosition, true);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [anyAllowed, isOpen, updatePosition]);
+  }, [anyAllowed, hasOverflowActions, isOpen, updatePosition]);
 
   if (!anyAllowed) return null;
 
   return (
-    <div className="relative inline-flex justify-center" data-sk-row-actions="true">
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={onToggleOpen}
-        aria-expanded={isOpen}
-        aria-label={isAr ? "إجراءات الصف" : "Row actions"}
-        className="sk-touch-target inline-flex items-center justify-center w-8 h-8 rounded-md border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-      >
-        <MoreHorizontal className="w-4 h-4" />
-      </button>
+    <div
+      className="relative inline-flex items-center justify-center gap-1 flex-nowrap"
+      data-sk-row-actions="true"
+    >
+      {allowedActions.show && (
+        <button
+          type="button"
+          onClick={onShow}
+          aria-label={isAr ? "عرض" : "Show"}
+          title={isAr ? "عرض" : "Show"}
+          className="sk-touch-target sk-focus-ring inline-flex items-center justify-center w-8 h-8 rounded-md border border-slate-200 bg-white text-sky-700 hover:bg-sky-50"
+        >
+          <Eye className="w-3.5 h-3.5" />
+        </button>
+      )}
 
-      {isOpen &&
+      {allowedActions.edit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={isAr ? "تعديل" : "Edit"}
+          title={isAr ? "تعديل" : "Edit"}
+          className="sk-touch-target sk-focus-ring inline-flex items-center justify-center w-8 h-8 rounded-md border border-slate-200 bg-white text-amber-700 hover:bg-amber-50"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+        </button>
+      )}
+
+      {hasOverflowActions && (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={onToggleOpen}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && isOpen) {
+              e.preventDefault();
+              onToggleOpen();
+              triggerRef.current?.focus?.();
+            }
+          }}
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          aria-label={isAr ? "إجراءات الصف" : "Row actions"}
+          title={isAr ? "إجراءات الصف" : "Row actions"}
+          className="sk-touch-target sk-focus-ring inline-flex items-center justify-center w-8 h-8 rounded-md border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+        >
+          <MoreHorizontal className="w-4 h-4" />
+        </button>
+      )}
+
+      {hasOverflowActions &&
+        isOpen &&
         menuPos &&
         typeof document !== "undefined" &&
         createPortal(
           <div
+            role="menu"
+            aria-label={isAr ? "إجراءات الصف" : "Row actions"}
             data-sk-row-actions="true"
             dir={menuPos.isRtl ? "rtl" : "ltr"}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                onToggleOpen();
+                triggerRef.current?.focus?.();
+              }
+            }}
             style={{
               position: "fixed",
               left: menuPos.left,
               ...(menuPos.top !== undefined ? { top: menuPos.top } : { bottom: menuPos.bottom }),
               width: 176,
             }}
-            className="z-[9999] bg-white border border-slate-200 rounded-lg shadow-xl p-1 text-xs space-y-0.5 text-start max-h-[calc(100dvh-16px)] overflow-y-auto"
+            className="sk-toolbar-menu z-[9999] border rounded-lg shadow-xl p-1 text-xs space-y-0.5 text-start max-h-[calc(100dvh-16px)] overflow-y-auto"
           >
-            {allowedActions.show && (
+            {!isConfirmingDelete ? (
               <button
                 type="button"
-                onClick={onShow}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded hover:bg-slate-50 text-slate-700 whitespace-nowrap"
+                role="menuitem"
+                disabled={retryAfterSeconds > 0}
+                onClick={onRequestDelete}
+                className="sk-focus-ring w-full flex items-center gap-2 px-2.5 py-2 rounded hover:bg-rose-50 text-rose-700 disabled:opacity-40 whitespace-nowrap"
               >
-                <Eye className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>{isAr ? "عرض" : "Show"}</span>
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{isAr ? "حذف" : "Delete"}</span>
               </button>
-            )}
-
-            {allowedActions.edit && (
-              <button
-                type="button"
-                onClick={onEdit}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded hover:bg-slate-50 text-slate-700 whitespace-nowrap"
-              >
-                <Pencil className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span>{isAr ? "تعديل" : "Edit"}</span>
-              </button>
-            )}
-
-            {allowedActions.delete &&
-              (!isConfirmingDelete ? (
-                <button
-                  type="button"
-                  disabled={retryAfterSeconds > 0}
-                  onClick={onRequestDelete}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded hover:bg-rose-50 text-rose-700 disabled:opacity-40 whitespace-nowrap"
-                >
-                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isAr ? "حذف" : "Delete"}</span>
-                </button>
-              ) : (
-                <div className="p-1.5 border-t border-slate-100 space-y-1.5">
-                  <p className="text-[11px] font-medium text-rose-700 px-1">
-                    {isAr ? "تأكيد الحذف؟" : "Confirm delete?"}
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={retryAfterSeconds > 0}
-                      onClick={onConfirmDelete}
-                      className="flex-1 px-2 py-1 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 disabled:opacity-40"
-                    >
-                      {isAr ? "نعم" : "Yes"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onCancelDelete}
-                      className="flex-1 px-2 py-1 rounded border border-slate-200 text-slate-600"
-                    >
-                      {isAr ? "لا" : "No"}
-                    </button>
-                  </div>
+            ) : (
+              <div className="p-1.5 space-y-1.5">
+                <p className="text-[11px] font-medium text-rose-700 px-1">
+                  {isAr ? "تأكيد الحذف؟" : "Confirm delete?"}
+                </p>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={retryAfterSeconds > 0}
+                    onClick={onConfirmDelete}
+                    className="sk-focus-ring flex-1 px-2 py-1 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 disabled:opacity-40"
+                  >
+                    {isAr ? "نعم" : "Yes"}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={onCancelDelete}
+                    className="sk-focus-ring flex-1 px-2 py-1 rounded border border-slate-200 text-slate-600"
+                  >
+                    {isAr ? "لا" : "No"}
+                  </button>
                 </div>
-              ))}
+              </div>
+            )}
           </div>,
           document.body
         )}

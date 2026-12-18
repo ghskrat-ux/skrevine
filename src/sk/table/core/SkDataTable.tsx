@@ -1,18 +1,32 @@
 /** Contract-compliant, permission-aware SkDataTable shell composing modular sk/table features. */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { BaseRecord, CrudSort } from "@refinedev/core";
+import { useTranslate, type BaseRecord, type CrudSort } from "@refinedev/core";
+import {
+  ArrowDown,
+  ArrowUp,
+  Bookmark,
+  Columns3,
+  Database,
+  Download,
+  Filter,
+  Plus,
+  RotateCcw,
+  Rows3,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { SkBulkActionsBar } from "../features/bulk";
-import { SkColumnPicker } from "../features/columns";
-import { SkCreateButton, SkCreateModal } from "../features/create";
-import { SkDensitySwitcher } from "../features/density";
-import { SkExportButtons, type SkExportFilePayload } from "../features/export";
+import { SkCreateModal } from "../features/create";
+import type { SkExportFilePayload } from "../features/export";
 import { SkFilterChips } from "../features/filters";
 import { SkPagination } from "../features/pagination";
 import { SkRowActionsMenu, SkRowEditModal } from "../features/rowActions";
-import { SkSavedViewsMenu } from "../features/savedViews";
 import { SkSearchInput } from "../features/search";
-import { SkImportButton, SkImportWizard } from "../import";
+import { SkImportWizard } from "../import";
 import { SkBulkEditModal } from "../bulkEdit";
+import { SkToolbar, type SkToolbarActionItem } from "../toolbar";
 import { SkResponsiveTable, SkRowShowModal } from "../ui";
 import { skUseTable } from "./skUseTable";
 import type {
@@ -28,6 +42,7 @@ import type {
   SkStorageAdapter,
   SkTableBreakpoint,
   SkTableDensity,
+  SkToolbarConfig,
 } from "./types";
 
 export interface SkDataTableProps<TData extends BaseRecord = BaseRecord> {
@@ -37,6 +52,7 @@ export interface SkDataTableProps<TData extends BaseRecord = BaseRecord> {
   rowKey?: (row: TData) => string | number;
   mode?: SkResponsiveTableMode;
   features?: SkDataTableFeatures;
+  toolbar?: SkToolbarConfig;
   access?: SkEffectiveAccess | null;
   resourceDefinition?: SkResourceDefinition;
   permissionMap?: SkPermissionMap;
@@ -89,6 +105,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
   rowKey = (row) => (row.id as string | number) ?? JSON.stringify(row),
   mode = "auto",
   features: requestedFeatures,
+  toolbar,
   access,
   resourceDefinition,
   permissionMap,
@@ -123,8 +140,9 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
   edgeToEdgeMobile = false,
   isAr = true,
 }: SkDataTableProps<TData>) {
-  const [openMenu, setOpenMenu] = useState<"columns" | "views" | null>(null);
-  const toolbarMenuRef = useRef<HTMLDivElement | null>(null);
+  const t = useTranslate();
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [viewDraftName, setViewDraftName] = useState("");
 
   const table = skUseTable<TData>({
     resource,
@@ -205,9 +223,6 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
-      if (toolbarMenuRef.current && !toolbarMenuRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
-      }
       const target = e.target as HTMLElement | null;
       if (target && !target.closest("[data-sk-row-actions='true']")) {
         rowActionsActionsRef.current.setOpenRowKey(null);
@@ -255,171 +270,424 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
     skFilters,
   ]);
 
-  const showToolbar =
-    createFeature.enabled ||
-    importFeature.enabled ||
-    columnsFeature.enabled ||
-    densityFeature.enabled ||
-    savedViewsFeature.enabled ||
-    exportFeature.enabled ||
-    Boolean(primaryActions);
+  const isNarrowWidth = containerWidth > 0 && containerWidth <= 640;
 
-  const toolbarNode = showToolbar ? (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 sm:px-3 sm:py-2 border-b border-slate-200 bg-slate-50/60 min-w-0 max-w-full">
-      <div
-        ref={toolbarMenuRef}
-        className="flex flex-wrap items-center gap-1.5 sm:gap-2 relative min-w-0 max-w-full"
-      >
-        <SkCreateButton
-          enabled={createFeature.enabled}
-          onClick={createFeature.actions.open}
-          isAr={isAr}
-        />
+  const toolbarActions = useMemo<SkToolbarActionItem[]>(() => {
+    const hiddenColsCount = columnsFeature.state.hiddenByUser.length;
+    const densityChanged = densityFeature.state.density !== "normal";
+    const hasActiveSavedView = Boolean(savedViewsFeature.state.activeViewId);
+    const viewActiveCount =
+      (hiddenColsCount > 0 ? 1 : 0) + (densityChanged ? 1 : 0) + (hasActiveSavedView ? 1 : 0);
 
-        <SkImportButton
-          enabled={importFeature.enabled}
-          onClick={importFeature.actions.open}
-          isAr={isAr}
-        />
+    const exportDisabled = displayedRows.length === 0 || exportFeature.state.retryAfterSeconds > 0;
+    const exportDisabledReason =
+      exportFeature.state.retryAfterSeconds > 0
+        ? t("sk.toolbar.disabledRateLimit", undefined, isAr ? "الرجاء الانتظار قبل إعادة المحاولة" : "Please wait before retrying")
+        : displayedRows.length === 0
+        ? t("sk.toolbar.disabledNoRows", undefined, isAr ? "لا توجد سجلات متاحة للتنفيذ" : "No rows available")
+        : undefined;
 
-        <SkColumnPicker
-          enabled={columnsFeature.enabled}
-          isOpen={openMenu === "columns"}
-          onToggleOpen={() => setOpenMenu((m) => (m === "columns" ? null : "columns"))}
-          columns={columnsFeature.state.readableColumns}
-          columnOrder={columnsFeature.state.columnOrder}
-          hiddenByUser={columnsFeature.state.hiddenByUser}
-          visibleCount={columnsFeature.state.orderedColumnKeys.length}
-          onToggleVisibility={(key) => {
-            columnsFeature.actions.toggleVisibility(key);
-            savedViewsFeature.actions.setActiveViewId(null);
-          }}
-          onMoveColumn={(key, dir) => {
-            columnsFeature.actions.moveColumn(key, dir);
-            savedViewsFeature.actions.setActiveViewId(null);
-          }}
-          onResetColumns={() => {
-            columnsFeature.actions.resetColumns();
-            savedViewsFeature.actions.setActiveViewId(null);
-          }}
-          isAr={isAr}
-        />
+    const dataItems: SkToolbarActionItem[] = [
+      {
+        id: "import",
+        label: t("sk.import.button", undefined, isAr ? "استيراد" : "Import"),
+        icon: <Upload className="w-3.5 h-3.5 text-sky-600" />,
+        priority: "secondary",
+        visible: importFeature.enabled,
+        onSelect: importFeature.actions.open,
+      },
+      ...exportFeature.state.formats.map<SkToolbarActionItem>((fmt) => ({
+        id: `export-${fmt}`,
+        label:
+          fmt === "csv"
+            ? t("sk.toolbar.exportCsv", undefined, isAr ? "تصدير CSV" : "Export CSV")
+            : t("sk.toolbar.exportXlsx", undefined, isAr ? "تصدير XLSX" : "Export XLSX"),
+        icon: <Download className="w-3.5 h-3.5 text-emerald-600" />,
+        priority: "secondary",
+        visible: exportFeature.enabled,
+        disabled: exportDisabled,
+        disabledReason: exportDisabledReason,
+        onSelect: () => void exportFeature.actions.startExport(fmt),
+      })),
+    ];
 
-        <SkDensitySwitcher
-          enabled={densityFeature.enabled}
-          density={densityFeature.state.density}
-          onChange={(next) => {
-            densityFeature.actions.setDensity(next);
-            savedViewsFeature.actions.setActiveViewId(null);
-          }}
-          isAr={isAr}
-        />
+    const orderedColMap = new Map(columnsFeature.state.readableColumns.map((c) => [c.key, c]));
+    const hiddenSet = new Set(columnsFeature.state.hiddenByUser);
 
-        <SkSavedViewsMenu
-          enabled={savedViewsFeature.enabled}
-          isOpen={openMenu === "views"}
-          onToggleOpen={() => setOpenMenu((m) => (m === "views" ? null : "views"))}
-          views={savedViewsFeature.state.views}
-          activeViewId={savedViewsFeature.state.activeViewId}
-          onSaveView={(name) =>
-            savedViewsFeature.actions.saveView(name, {
-              visibleColumns: columnsFeature.state.orderedColumnKeys,
-              columnOrder: columnsFeature.state.columnOrder,
-              density: densityFeature.state.density,
-              pageSize: paginationFeature.state.pageSize,
-              filters: { ...skFilters.values },
-              sorters: sortingFeature.state.sorters,
-            })
-          }
-          onApplyView={(view) => {
-            savedViewsFeature.actions.applyView(view, (clean) => {
-              if (clean.columnOrder && clean.columnOrder.length > 0) {
-                const readableSet = new Set(resolvedFeatures.readableFields);
-                const valid = clean.columnOrder.filter((k) => readableSet.has(k));
-                const missing = resolvedFeatures.readableFields.filter((k) => !valid.includes(k));
-                columnsFeature.actions.setColumnOrder([...valid, ...missing]);
-              }
-              if (clean.visibleColumns && clean.visibleColumns.length > 0) {
-                const visSet = new Set(clean.visibleColumns);
-                columnsFeature.actions.setHiddenByUser(
-                  resolvedFeatures.readableFields.filter((k) => !visSet.has(k))
+    const viewItems: SkToolbarActionItem[] = [
+      {
+        id: "columns",
+        label: t("sk.toolbar.columns", undefined, isAr ? "الأعمدة" : "Columns"),
+        icon: <Columns3 className="w-3.5 h-3.5 text-sky-600" />,
+        priority: "secondary",
+        visible: columnsFeature.enabled,
+        activeCount: hiddenColsCount,
+        renderPanel: () => (
+          <div className="space-y-2 p-1 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <span className="font-semibold">
+                {t("sk.toolbar.columns", undefined, isAr ? "الأعمدة" : "Columns")}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  columnsFeature.actions.resetColumns();
+                  savedViewsFeature.actions.setActiveViewId(null);
+                }}
+                className="sk-inline-btn sk-focus-ring inline-flex items-center gap-1 text-[11px] text-sky-600 hover:text-sky-700"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>{isAr ? "استعادة" : "Reset"}</span>
+              </button>
+            </div>
+            <div className="space-y-1 max-h-52 overflow-y-auto">
+              {columnsFeature.state.columnOrder.map((key, idx) => {
+                const col = orderedColMap.get(key);
+                if (!col) return null;
+                const isVisible = !hiddenSet.has(key);
+                const disableHide = isVisible && columnsFeature.state.orderedColumnKeys.length <= 1;
+                return (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between gap-2 px-1 py-1 rounded hover:bg-slate-50 dark:hover:bg-slate-700"
+                  >
+                    <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={isVisible}
+                        disabled={disableHide}
+                        onChange={() => {
+                          columnsFeature.actions.toggleVisibility(key);
+                          savedViewsFeature.actions.setActiveViewId(null);
+                        }}
+                        className="rounded border-slate-300 text-sky-600 focus:ring-0"
+                      />
+                      <span className="truncate">{col.header}</span>
+                    </label>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          columnsFeature.actions.moveColumn(key, "up");
+                          savedViewsFeature.actions.setActiveViewId(null);
+                        }}
+                        aria-label={isAr ? "تحريك للأعلى" : "Move up"}
+                        className="sk-inline-btn p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === columnsFeature.state.columnOrder.length - 1}
+                        onClick={() => {
+                          columnsFeature.actions.moveColumn(key, "down");
+                          savedViewsFeature.actions.setActiveViewId(null);
+                        }}
+                        aria-label={isAr ? "تحريك للأسفل" : "Move down"}
+                        className="sk-inline-btn p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
                 );
-              }
-              if (clean.density) densityFeature.actions.setDensity(clean.density);
-              if (clean.pageSize) paginationFeature.actions.setPageSize(clean.pageSize);
-              if (clean.filters) skFilters.replaceAllValues(clean.filters);
-              if (clean.sorters) sortingFeature.actions.setSorters(clean.sorters);
-              setOpenMenu(null);
-            });
-          }}
-          onDeleteView={savedViewsFeature.actions.deleteView}
-          isAr={isAr}
-        />
+              })}
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: "density",
+        label: t("sk.toolbar.density", undefined, isAr ? "الكثافة" : "Density"),
+        icon: <Rows3 className="w-3.5 h-3.5 text-slate-600" />,
+        priority: "secondary",
+        visible: densityFeature.enabled,
+        active: densityChanged,
+        renderPanel: ({ close }) => (
+          <div className="space-y-1 p-1 text-xs">
+            {(
+              [
+                { value: "compact", ar: "مضغوط", en: "Compact" },
+                { value: "normal", ar: "عادي", en: "Normal" },
+                { value: "comfortable", ar: "مريح", en: "Comfortable" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  densityFeature.actions.setDensity(opt.value);
+                  savedViewsFeature.actions.setActiveViewId(null);
+                  close();
+                }}
+                className={`w-full text-start px-2.5 py-1.5 rounded-md font-medium ${
+                  densityFeature.state.density === opt.value
+                    ? "bg-sky-600 text-white"
+                    : "hover:bg-slate-100 dark:hover:bg-slate-700"
+                }`}
+              >
+                {isAr ? opt.ar : opt.en}
+              </button>
+            ))}
+          </div>
+        ),
+      },
+      {
+        id: "savedViews",
+        label: t("sk.toolbar.savedViews", undefined, isAr ? "العروض المحفوظة" : "Saved Views"),
+        icon: <Bookmark className="w-3.5 h-3.5 text-amber-600" />,
+        priority: "secondary",
+        visible: savedViewsFeature.enabled,
+        active: hasActiveSavedView,
+        renderPanel: ({ close }) => (
+          <div className="space-y-2 p-1 text-xs">
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={viewDraftName}
+                onChange={(e) => setViewDraftName(e.target.value)}
+                placeholder={isAr ? "اسم العرض..." : "View name..."}
+                className="flex-1 min-w-0 px-2 py-1 border border-slate-200 rounded bg-white text-slate-900"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = viewDraftName.trim();
+                  if (!trimmed) return;
+                  savedViewsFeature.actions.saveView(trimmed, {
+                    visibleColumns: columnsFeature.state.orderedColumnKeys,
+                    columnOrder: columnsFeature.state.columnOrder,
+                    density: densityFeature.state.density,
+                    pageSize: paginationFeature.state.pageSize,
+                    filters: { ...skFilters.values },
+                    sorters: sortingFeature.state.sorters,
+                  });
+                  setViewDraftName("");
+                }}
+                className="sk-inline-btn px-2 py-1 rounded bg-sky-600 text-white font-medium shrink-0"
+              >
+                {isAr ? "حفظ" : "Save"}
+              </button>
+            </div>
+            <div className="space-y-1 max-h-44 overflow-y-auto">
+              {savedViewsFeature.state.views.length === 0 ? (
+                <p className="text-[11px] text-slate-400 text-center py-2">
+                  {isAr ? "لا توجد عروض محفوظة" : "No saved views"}
+                </p>
+              ) : (
+                savedViewsFeature.state.views.map((view) => (
+                  <div
+                    key={view.id}
+                    className={`flex items-center justify-between gap-1 px-2 py-1 rounded ${
+                      view.id === savedViewsFeature.state.activeViewId
+                        ? "bg-sky-50 text-sky-900"
+                        : "hover:bg-slate-50"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        savedViewsFeature.actions.applyView(view, (clean) => {
+                          if (clean.columnOrder && clean.columnOrder.length > 0) {
+                            const readableSet = new Set(resolvedFeatures.readableFields);
+                            const valid = clean.columnOrder.filter((k) => readableSet.has(k));
+                            const missing = resolvedFeatures.readableFields.filter(
+                              (k) => !valid.includes(k)
+                            );
+                            columnsFeature.actions.setColumnOrder([...valid, ...missing]);
+                          }
+                          if (clean.visibleColumns && clean.visibleColumns.length > 0) {
+                            const visSet = new Set(clean.visibleColumns);
+                            columnsFeature.actions.setHiddenByUser(
+                              resolvedFeatures.readableFields.filter((k) => !visSet.has(k))
+                            );
+                          }
+                          if (clean.density) densityFeature.actions.setDensity(clean.density);
+                          if (clean.pageSize) paginationFeature.actions.setPageSize(clean.pageSize);
+                          if (clean.filters) skFilters.replaceAllValues(clean.filters);
+                          if (clean.sorters) sortingFeature.actions.setSorters(clean.sorters);
+                        });
+                        close();
+                      }}
+                      className="sk-inline-btn flex-1 text-start truncate font-medium"
+                    >
+                      {view.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => savedViewsFeature.actions.deleteView(view.id)}
+                      aria-label={isAr ? "حذف العرض" : "Delete view"}
+                      className="sk-inline-btn p-1 text-slate-400 hover:text-rose-600"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ),
+      },
+    ];
 
-        <SkExportButtons
-          enabled={exportFeature.enabled}
-          formats={exportFeature.state.formats}
-          isExporting={exportFeature.state.isExporting}
-          exportedRows={exportFeature.state.exportedRows}
-          maxRows={exportFeature.state.maxRows}
-          retryAfterSeconds={exportFeature.state.retryAfterSeconds}
-          error={exportFeature.state.error}
-          disabled={displayedRows.length === 0}
-          onStartExport={(fmt) => void exportFeature.actions.startExport(fmt)}
-          onCancelExport={exportFeature.actions.cancelExport}
-          isAr={isAr}
-        />
-      </div>
+    const list: SkToolbarActionItem[] = [
+      {
+        id: "create",
+        label: t("actions.create", undefined, isAr ? "إنشاء سجل" : "Create"),
+        icon: <Plus className="w-3.5 h-3.5" />,
+        priority: "primary",
+        tone: "primary",
+        visible: createFeature.enabled,
+        estimatedWidth: 112,
+        onSelect: createFeature.actions.open,
+      },
+      {
+        id: "search",
+        label: isAr ? "بحث" : "Search",
+        icon: <Search className="w-3.5 h-3.5" />,
+        priority: "primary",
+        visible: searchFeature.enabled,
+        active: Boolean(searchFeature.state.debouncedQuery),
+        estimatedWidth: 220,
+        renderInline: ({ tier }) => (
+          <SkSearchInput
+            enabled={searchFeature.enabled}
+            value={searchFeature.state.query}
+            onChange={searchFeature.actions.setQuery}
+            onClear={searchFeature.actions.clearQuery}
+            maxLength={table.resourceDefinition?.limits?.maxQChars ?? 100}
+            compact={tier === "narrow"}
+            isAr={isAr}
+          />
+        ),
+      },
+      {
+        id: "filter",
+        label: t("sk.toolbar.filters", undefined, isAr ? "تصفية" : "Filters"),
+        icon: <Filter className="w-3.5 h-3.5" />,
+        priority: "primary",
+        visible: resolvedFeatures.features.filters.enabled && isNarrowWidth,
+        active: skFilters.activeCount > 0,
+        activeCount: skFilters.activeCount,
+        estimatedWidth: 92,
+        onSelect: () => setFilterSheetOpen(true),
+      },
+      {
+        id: "data",
+        label: t("sk.toolbar.dataGroup", undefined, isAr ? "البيانات" : "Data"),
+        icon: <Database className="w-3.5 h-3.5 text-sky-600" />,
+        priority: "secondary",
+        group: "data",
+        items: dataItems,
+        estimatedWidth: 108,
+      },
+      {
+        id: "view",
+        label: t("sk.toolbar.viewGroup", undefined, isAr ? "العرض" : "View"),
+        icon: <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />,
+        priority: "secondary",
+        group: "view",
+        activeCount: viewActiveCount,
+        items: viewItems,
+        estimatedWidth: 108,
+      },
+      {
+        id: "custom-primary",
+        label: isAr ? "إجراء سريع" : "Quick Action",
+        priority: "secondary",
+        group: "end",
+        visible: Boolean(primaryActions),
+        estimatedWidth: 120,
+        renderInline: () => primaryActions,
+      },
+    ];
 
-      {primaryActions && !columnsFeature.state.isCompact && (
-        <div className="flex items-center gap-2 shrink-0">{primaryActions}</div>
-      )}
-    </div>
-  ) : undefined;
+    return list;
+  }, [
+    columnsFeature.actions,
+    columnsFeature.enabled,
+    columnsFeature.state.columnOrder,
+    columnsFeature.state.hiddenByUser,
+    columnsFeature.state.orderedColumnKeys,
+    columnsFeature.state.readableColumns,
+    createFeature.actions.open,
+    createFeature.enabled,
+    densityFeature.actions,
+    densityFeature.enabled,
+    densityFeature.state.density,
+    displayedRows.length,
+    exportFeature.actions,
+    exportFeature.enabled,
+    exportFeature.state.formats,
+    exportFeature.state.retryAfterSeconds,
+    importFeature.actions.open,
+    importFeature.enabled,
+    isAr,
+    isNarrowWidth,
+    paginationFeature.actions,
+    paginationFeature.state.pageSize,
+    primaryActions,
+    resolvedFeatures.features.filters.enabled,
+    resolvedFeatures.readableFields,
+    savedViewsFeature.actions,
+    savedViewsFeature.enabled,
+    savedViewsFeature.state.activeViewId,
+    savedViewsFeature.state.views,
+    searchFeature.actions.clearQuery,
+    searchFeature.actions.setQuery,
+    searchFeature.enabled,
+    searchFeature.state.debouncedQuery,
+    searchFeature.state.query,
+    skFilters,
+    sortingFeature.actions,
+    sortingFeature.state.sorters,
+    t,
+    table.resourceDefinition?.limits?.maxQChars,
+    viewDraftName,
+  ]);
+
+  const toolbarNode = (
+    <SkToolbar
+      actions={toolbarActions}
+      containerWidth={containerWidth}
+      config={toolbar}
+      isAr={isAr}
+    />
+  );
 
   const showTopBar =
-    searchFeature.enabled ||
     activeFilterChips.length > 0 ||
     (bulkFeature.enabled &&
       (selectionFeature.state.selectedKeys.length > 0 || Boolean(bulkFeature.state.lastSummary)));
 
   const topBarNode = showTopBar ? (
     <div className="px-2 py-1.5 sm:px-3 sm:py-2 border-b border-slate-200 bg-white space-y-2 min-w-0 max-w-full">
-      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-        <SkSearchInput
-          enabled={searchFeature.enabled}
-          value={searchFeature.state.query}
-          onChange={searchFeature.actions.setQuery}
-          onClear={searchFeature.actions.clearQuery}
-          maxLength={table.resourceDefinition?.limits?.maxQChars ?? 100}
-          isAr={isAr}
-        />
-
-        <SkBulkActionsBar
-          enabled={bulkFeature.enabled}
-          selectedCount={selectionFeature.state.selectedKeys.length}
-          canDelete={resolvedFeatures.rowActions.delete || isLocalMode}
-          canBulkEdit={bulkEditFeature.enabled}
-          exportFormats={resolvedFeatures.allowedExportFormats}
-          confirmBulkDelete={bulkFeature.state.confirmBulkDelete}
-          isDeleting={bulkFeature.state.isDeleting}
-          retryAfterSeconds={bulkFeature.state.retryAfterSeconds}
-          lastSummary={bulkFeature.state.lastSummary}
-          onOpenBulkEdit={bulkEditFeature.actions.open}
-          onExportSelected={(fmt) =>
-            void exportFeature.actions.startExport(fmt, selectionFeature.state.selectedRows)
-          }
-          onRequestDelete={bulkFeature.actions.requestBulkDelete}
-          onConfirmDelete={() => void bulkFeature.actions.confirmBulkDeleteAction()}
-          onCancelDelete={bulkFeature.actions.cancelBulkDelete}
-          onClearSelection={() => {
-            selectionFeature.actions.clearSelection();
-            bulkFeature.actions.cancelBulkDelete();
-          }}
-          onClearSummary={bulkFeature.actions.clearSummary}
-          isAr={isAr}
-        />
-      </div>
+      <SkBulkActionsBar
+        enabled={bulkFeature.enabled}
+        selectedCount={selectionFeature.state.selectedKeys.length}
+        canDelete={resolvedFeatures.rowActions.delete || isLocalMode}
+        canBulkEdit={bulkEditFeature.enabled}
+        exportFormats={resolvedFeatures.allowedExportFormats}
+        confirmBulkDelete={bulkFeature.state.confirmBulkDelete}
+        isDeleting={bulkFeature.state.isDeleting}
+        retryAfterSeconds={bulkFeature.state.retryAfterSeconds}
+        lastSummary={bulkFeature.state.lastSummary}
+        compact={isNarrowWidth}
+        onOpenBulkEdit={bulkEditFeature.actions.open}
+        onExportSelected={(fmt) =>
+          void exportFeature.actions.startExport(fmt, selectionFeature.state.selectedRows)
+        }
+        onRequestDelete={bulkFeature.actions.requestBulkDelete}
+        onConfirmDelete={() => void bulkFeature.actions.confirmBulkDeleteAction()}
+        onCancelDelete={bulkFeature.actions.cancelBulkDelete}
+        onClearSelection={() => {
+          selectionFeature.actions.clearSelection();
+          bulkFeature.actions.cancelBulkDelete();
+        }}
+        onClearSummary={bulkFeature.actions.clearSummary}
+        isAr={isAr}
+      />
 
       <SkFilterChips
         enabled={activeFilterChips.length > 0}
@@ -457,22 +725,6 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         );
       }
     : undefined;
-
-  const mobileBottomBarNode =
-    columnsFeature.state.isCompact && primaryActions ? (
-      <div className="flex items-center justify-between gap-2 w-full">
-        <span className="text-xs text-slate-600 tabular-nums">
-          {paginationFeature.state.totalIncluded
-            ? isAr
-              ? `${totalCount} سجل`
-              : `${totalCount} items`
-            : isAr
-            ? `صفحة ${paginationFeature.state.currentPage}`
-            : `Page ${paginationFeature.state.currentPage}`}
-        </span>
-        <div className="flex items-center gap-2">{primaryActions}</div>
-      </div>
-    ) : undefined;
 
   const isLoading = externalLoading ?? (!isLocalMode && tableQuery.isLoading);
   const rawError = externalError ?? (!isLocalMode ? tableQuery.error?.message : null) ?? null;
@@ -532,7 +784,9 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         renderRowActions={renderRowActions}
         toolbar={toolbarNode}
         topBar={topBarNode}
-        mobileBottomBar={mobileBottomBarNode}
+        filterOpen={filterSheetOpen}
+        onFilterOpenChange={setFilterSheetOpen}
+        hideCompactFilterTrigger={isNarrowWidth}
         loading={isLoading}
         error={effectiveError}
         onRetry={effectiveRetry}

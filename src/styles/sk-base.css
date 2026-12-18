@@ -471,3 +471,67 @@
     padding-inline-end: calc(0.5rem + var(--sk-safe-inline-end));
   }
 }
+
+/* ==========================================================================
+   أدوات الإفصاح التدريجي والقوائم (Progressive Disclosure Toolbar & Menus)
+   ========================================================================== */
+
+.sk-focus-ring:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.sk-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sk-toolbar-menu {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.sk-bottom-sheet {
+  padding-bottom: calc(0.75rem + var(--sk-safe-bottom));
+}
+
+.dark .sk-toolbar,
+.dark .sk-toolbar-surface {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.dark .sk-toolbar-menu {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+.dark .sk-toolbar-btn {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+.dark .sk-toolbar-btn:hover:not(:disabled) {
+  background-color: #334155;
+}
+
+.dark .sk-focus-ring:focus-visible {
+  outline-color: #38bdf8;
+}
+
+@container sk-table (max-width: 640px) {
+  .sk-touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
