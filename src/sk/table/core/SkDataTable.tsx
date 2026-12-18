@@ -323,7 +323,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         visible: columnsFeature.enabled,
         activeCount: hiddenColsCount,
         renderPanel: () => (
-          <div className="space-y-2 p-1 text-xs">
+          <div className="space-y-2 p-1 sk-text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
               <span className="font-semibold">
                 {t("sk.toolbar.columns", undefined, isAr ? "الأعمدة" : "Columns")}
@@ -334,7 +334,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
                   columnsFeature.actions.resetColumns();
                   savedViewsFeature.actions.setActiveViewId(null);
                 }}
-                className="sk-inline-btn sk-focus-ring inline-flex items-center gap-1 text-[11px] text-sky-600 hover:text-sky-700"
+                className="sk-inline-btn sk-focus-ring inline-flex items-center gap-1 sk-text-xs text-sky-600 hover:text-sky-700"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>{isAr ? "استعادة" : "Reset"}</span>
@@ -405,7 +405,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         visible: densityFeature.enabled,
         active: densityChanged,
         renderPanel: ({ close }) => (
-          <div className="space-y-1 p-1 text-xs">
+          <div className="space-y-1 p-1 sk-text-xs">
             {(
               [
                 { value: "compact", ar: "مضغوط", en: "Compact" },
@@ -441,7 +441,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         visible: savedViewsFeature.enabled,
         active: hasActiveSavedView,
         renderPanel: ({ close }) => (
-          <div className="space-y-2 p-1 text-xs">
+          <div className="space-y-2 p-1 sk-text-xs">
             <div className="flex items-center gap-1.5">
               <input
                 type="text"
@@ -472,7 +472,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
             </div>
             <div className="space-y-1 max-h-44 overflow-y-auto">
               {savedViewsFeature.state.views.length === 0 ? (
-                <p className="text-[11px] text-slate-400 text-center py-2">
+                <p className="sk-text-xs text-slate-400 text-center py-2">
                   {isAr ? "لا توجد عروض محفوظة" : "No saved views"}
                 </p>
               ) : (

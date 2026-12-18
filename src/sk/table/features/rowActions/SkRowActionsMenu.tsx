@@ -1,7 +1,7 @@
 /** Row actions showing up to 2 inline icon buttons plus a WAI-ARIA '...' overflow menu. */
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Eye, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import type { SkResolvedRowActions } from "../../core/types";
 
 export interface SkRowActionsMenuProps {
@@ -163,8 +163,24 @@ export const SkRowActionsMenu: React.FC<SkRowActionsMenuProps> = ({
               ...(menuPos.top !== undefined ? { top: menuPos.top } : { bottom: menuPos.bottom }),
               width: 176,
             }}
-            className="sk-toolbar-menu z-[9999] border rounded-lg shadow-xl p-1 text-xs space-y-0.5 text-start max-h-[calc(100dvh-16px)] overflow-y-auto"
+            className="sk-toolbar-menu z-[9999] border rounded-lg shadow-xl p-1 sk-text-xs space-y-0.5 text-start max-h-[calc(100dvh-16px)] overflow-y-auto"
           >
+            <div className="sk-mobile-menu-header">
+              <span className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
+                {isAr ? "إجراءات الصف" : "Row actions"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleOpen();
+                  triggerRef.current?.focus?.();
+                }}
+                aria-label={isAr ? "إغلاق" : "Close"}
+                className="sk-touch-target sk-focus-ring inline-flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {!isConfirmingDelete ? (
               <button
                 type="button"
@@ -178,7 +194,7 @@ export const SkRowActionsMenu: React.FC<SkRowActionsMenuProps> = ({
               </button>
             ) : (
               <div className="p-1.5 space-y-1.5">
-                <p className="text-[11px] font-medium text-rose-700 px-1">
+                <p className="sk-text-xs font-medium text-rose-700 px-1">
                   {isAr ? "تأكيد الحذف؟" : "Confirm delete?"}
                 </p>
                 <div className="flex items-center gap-1">

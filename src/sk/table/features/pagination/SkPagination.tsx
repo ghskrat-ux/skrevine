@@ -67,7 +67,7 @@ export const SkPagination: React.FC<SkPaginationProps> = ({
   const NextIcon = isAr ? ChevronLeft : ChevronRight;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 w-full text-xs text-slate-600">
+    <div className="flex flex-wrap items-center justify-between gap-2 w-full sk-text-xs text-slate-600">
       <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
         <span className="font-medium text-slate-700">
           {totalIncluded
@@ -86,7 +86,7 @@ export const SkPagination: React.FC<SkPaginationProps> = ({
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               aria-label={isAr ? "حجم الصفحة" : "Page size"}
-              className="px-2 py-1 text-xs font-mono bg-white border border-slate-200 rounded-md text-slate-800"
+              className="px-2 py-1 sk-text-xs font-mono bg-white border border-slate-200 rounded-md text-slate-800"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -130,7 +130,7 @@ export const SkPagination: React.FC<SkPaginationProps> = ({
                       : "Page cursor not cached yet"
                     : undefined
                 }
-                className={`min-w-8 h-8 px-2 rounded-md font-mono text-xs tabular-nums border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+                className={`min-w-8 h-8 px-2 rounded-md font-mono sk-text-xs tabular-nums border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
                   item === safePage
                     ? "bg-slate-900 border-slate-900 text-white font-semibold"
                     : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"

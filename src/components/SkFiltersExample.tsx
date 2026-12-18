@@ -157,12 +157,12 @@ export const SkFiltersExample: React.FC = () => {
     <div className="space-y-3 sm:space-y-4 min-w-0 max-w-full">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="sk-title-xl font-bold text-slate-900">
             {isAr
               ? "skUseTable و skUseFilters — فلاتر الأعمدة المشتقة"
               : "skUseTable & skUseFilters — Column Filters"}
           </h1>
-          <p className="text-sm text-slate-600 mt-1 max-w-3xl">
+          <p className="sk-text-sm text-slate-600 mt-1 max-w-3xl">
             {isAr
               ? "خطاف مطوّر يضيف صف الفلترة تلقائياً تحت أسماء الأعمدة بكل الأنواع (نص، رقم، نطاق أرقام، قائمة، متعدد، تاريخ، نطاق تاريخ، منطقي)، سواء بالتحديد اليدوي أو عبر رصد كائن filters في JSON السيرفر."
               : "Derived hook adding per-column filter inputs right under each header for all filter types, driven manually or auto-detected from the server JSON `filters` schema."}
@@ -174,7 +174,7 @@ export const SkFiltersExample: React.FC = () => {
             <button
               type="button"
               onClick={() => skFilters.clearAllFilters()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 sk-text-xs font-medium text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>
@@ -190,7 +190,7 @@ export const SkFiltersExample: React.FC = () => {
       {/* Mode Switcher: Server JSON Auto-Detect vs Manual Config */}
       <div className="border border-slate-200 rounded-lg bg-white p-2.5 sm:p-3 space-y-2.5 min-w-0 max-w-full">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-slate-600 min-w-0">
+          <div className="flex items-center gap-2 sk-text-xs text-slate-600 min-w-0">
             <Filter className="w-4 h-4 text-sky-600 shrink-0" />
             <span>
               {isAr ? "مصدر تحديد نوع الفلتر:" : "Filter schema source:"}{" "}
@@ -211,7 +211,7 @@ export const SkFiltersExample: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSourceMode("server")}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   sourceMode === "server"
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -222,7 +222,7 @@ export const SkFiltersExample: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSourceMode("manual")}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   sourceMode === "manual"
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -235,7 +235,7 @@ export const SkFiltersExample: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowJsonInspector((v) => !v)}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+              className="px-3 py-1.5 sk-text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap"
             >
               {showJsonInspector
                 ? isAr
@@ -251,7 +251,7 @@ export const SkFiltersExample: React.FC = () => {
         {/* Interactive Manual Type Customizer */}
         {sourceMode === "manual" && (
           <div className="pt-3 border-t border-slate-100 space-y-2">
-            <p className="text-xs font-medium text-slate-700">
+            <p className="sk-text-xs font-medium text-slate-700">
               {isAr
                 ? "غيّر نوع الفلتر لأي عمود وشاهد تغير مربع الفلترة أسفل اسم العمود فوراً:"
                 : "Change any column's filter type below and watch its header input transform immediately:"}
@@ -263,7 +263,7 @@ export const SkFiltersExample: React.FC = () => {
                   <div key={col.key} className="space-y-1">
                     <label
                       htmlFor={`manual-type-${col.key}`}
-                      className="block text-[11px] font-mono text-slate-500"
+                      className="block sk-text-xs font-mono text-slate-500"
                     >
                       {col.key}
                     </label>
@@ -273,7 +273,7 @@ export const SkFiltersExample: React.FC = () => {
                       onChange={(e) =>
                         handleManualTypeChange(col.key, e.target.value as SkFilterType)
                       }
-                      className="w-full px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:border-sky-500"
+                      className="w-full px-2 py-1 sk-text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:border-sky-500"
                     >
                       {ALL_FILTER_TYPES.map((ft) => (
                         <option key={ft.type} value={ft.type}>
@@ -291,14 +291,14 @@ export const SkFiltersExample: React.FC = () => {
         {/* Server JSON `filters` Inspector */}
         {showJsonInspector && (
           <div className="pt-3 border-t border-slate-100">
-            <p className="text-xs text-slate-600 mb-2">
+            <p className="sk-text-xs text-slate-600 mb-2">
               {isAr
                 ? "جزء `filters` الذي رصده `skUseTable` داخل استجابة JSON من السيرفر:"
                 : "The `filters` schema block detected by `skUseTable` inside the server JSON payload:"}
             </p>
             <pre
               dir="ltr"
-              className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono text-slate-800 overflow-x-auto max-h-56 text-left"
+              className="p-3 rounded-lg bg-slate-50 border border-slate-200 sk-text-xs font-mono text-slate-800 overflow-x-auto max-h-56 text-left"
             >
               {JSON.stringify(
                 {
@@ -323,10 +323,10 @@ export const SkFiltersExample: React.FC = () => {
           <SkCompactFilterPanel columns={tableColumns} skFilters={skFilters} isAr={isAr} />
         )}
         <div className="sk-table-scroll">
-          <table className="w-full text-sm border-collapse">
+          <table className="w-full sk-text-sm border-collapse">
             <thead>
               {/* Row 1: Column Names & Sorters */}
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold">
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 sk-text-xs font-semibold">
                 <th className="py-3 px-3 text-start whitespace-nowrap">
                   <button
                     type="button"
@@ -399,13 +399,13 @@ export const SkFiltersExample: React.FC = () => {
               ) : posts.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center space-y-3">
-                    <p className="text-sm text-slate-500">
+                    <p className="sk-text-sm text-slate-500">
                       {isAr ? "لا توجد نتائج مطابقة لفلاتر الأعمدة." : "No records match the column filters."}
                     </p>
                     <button
                       type="button"
                       onClick={() => skFilters.clearAllFilters()}
-                      className="px-3 py-1.5 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50"
+                      className="px-3 py-1.5 sk-text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50"
                     >
                       {isAr ? "إعادة ضبط الفلاتر" : "Reset Column Filters"}
                     </button>
@@ -416,16 +416,16 @@ export const SkFiltersExample: React.FC = () => {
                   const cat = categoryMap.get(String(post.categoryId));
                   return (
                     <tr key={post.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-3 font-mono text-xs text-slate-500 tabular-nums">
+                      <td className="py-3 px-3 font-mono sk-text-xs text-slate-500 tabular-nums">
                         #{post.id}
                       </td>
                       <td className="py-3 px-3 font-medium text-slate-900 max-w-[230px] truncate">
                         {post.title}
                       </td>
-                      <td className="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">
+                      <td className="py-3 px-3 sk-text-xs text-slate-600 whitespace-nowrap">
                         {cat ? (isAr ? cat.title : cat.titleEn) : `#${post.categoryId}`}
                       </td>
-                      <td className="py-3 px-3 text-xs font-medium whitespace-nowrap">
+                      <td className="py-3 px-3 sk-text-xs font-medium whitespace-nowrap">
                         <span
                           className={
                             post.status === "published"
@@ -438,13 +438,13 @@ export const SkFiltersExample: React.FC = () => {
                           {t(`status.${post.status}`)}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-end font-mono text-xs text-slate-700 tabular-nums">
+                      <td className="py-3 px-3 text-end font-mono sk-text-xs text-slate-700 tabular-nums">
                         {post.views}
                       </td>
-                      <td className="py-3 px-3 text-xs whitespace-nowrap text-slate-700">
+                      <td className="py-3 px-3 sk-text-xs whitespace-nowrap text-slate-700">
                         {post.featured ? (isAr ? "نعم" : "Yes") : isAr ? "لا" : "No"}
                       </td>
-                      <td className="py-3 px-3 font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono sk-text-xs text-slate-500 tabular-nums whitespace-nowrap">
                         {post.createdAt}
                       </td>
                     </tr>
@@ -455,7 +455,7 @@ export const SkFiltersExample: React.FC = () => {
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 sm:px-3 border-t border-slate-200 bg-slate-50 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 sm:px-3 border-t border-slate-200 bg-slate-50 sk-text-xs text-slate-600">
           <span className="tabular-nums">
             {isAr
               ? `إجمالي السجلات: ${total} · صفحة ${currentPage} من ${Math.max(pageCount, 1)}`

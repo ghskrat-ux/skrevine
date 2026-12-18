@@ -57,14 +57,14 @@ export const StepUpload: React.FC<StepUploadProps> = ({
           onChange={(e) => handleFiles(e.target.files)}
         />
         <Upload className="w-7 h-7 mx-auto text-slate-400 mb-2" />
-        <p className="text-xs text-slate-700 font-medium mb-3">
+        <p className="sk-text-xs text-slate-700 font-medium mb-3">
           {t("sk.import.dropHint", undefined, isAr ? "اختر أو اسحب ملف Excel أو CSV (.xlsx, .xls, .csv)" : "Choose or drop an Excel/CSV file (.xlsx, .xls, .csv)")}
         </p>
         <button
           type="button"
           disabled={isParsing}
           onClick={() => inputRef.current?.click()}
-          className="px-3 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
+          className="px-3 py-1.5 sk-text-xs font-medium rounded-md bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
         >
           {isParsing
             ? t("sk.import.parsing", undefined, isAr ? "جارٍ قراءة الملف..." : "Reading spreadsheet...")
@@ -73,19 +73,19 @@ export const StepUpload: React.FC<StepUploadProps> = ({
       </div>
 
       {parseError && (
-        <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-700">
+        <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 sk-text-xs text-rose-700">
           {parseError}
         </div>
       )}
 
       {parsed && (
         <div className="border border-slate-200 rounded-lg p-3 bg-white space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 sk-text-xs">
             <div className="flex items-center gap-2 font-semibold text-slate-800 min-w-0">
               <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="truncate">{parsed.fileName}</span>
             </div>
-            <span className="text-[11px] font-mono text-slate-600">
+            <span className="sk-text-xs font-mono text-slate-600">
               {t(
                 "sk.import.fileSummary",
                 { rows: parsed.totalRows, cols: parsed.headers.length },
@@ -99,13 +99,13 @@ export const StepUpload: React.FC<StepUploadProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {parsed.sheetNames.length > 0 && (
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-700">
+                <label className="block sk-text-xs font-semibold text-slate-700">
                   {t("sk.import.sheetLabel", undefined, isAr ? "ورقة العمل" : "Worksheet")}
                 </label>
                 <select
                   value={parsed.activeSheet}
                   onChange={(e) => onSelectSheet(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white"
+                  className="w-full px-2.5 py-1.5 sk-text-xs border border-slate-200 rounded-md bg-white"
                 >
                   {parsed.sheetNames.map((name) => (
                     <option key={name} value={name}>
@@ -117,7 +117,7 @@ export const StepUpload: React.FC<StepUploadProps> = ({
             )}
 
             <div className="space-y-1">
-              <label className="block text-[11px] font-semibold text-slate-700">
+              <label className="block sk-text-xs font-semibold text-slate-700">
                 {t("sk.import.headerRowLabel", undefined, isAr ? "صف العناوين (يبدأ من 1)" : "Header Row (1-based)")}
               </label>
               <input
@@ -126,7 +126,7 @@ export const StepUpload: React.FC<StepUploadProps> = ({
                 max={Math.max(1, parsed.rawMatrix.length)}
                 value={parsed.headerRowIndex}
                 onChange={(e) => onHeaderRowChange(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white"
+                className="w-full px-2.5 py-1.5 sk-text-xs border border-slate-200 rounded-md bg-white"
               />
             </div>
           </div>

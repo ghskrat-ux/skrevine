@@ -39,11 +39,14 @@
      - `skUseBulkActions` + `SkBulkActionsBar` | `skUseCreateRecord` + `SkCreateButton` + `SkCreateModal`
      - `skUseImport` + `SkImportButton` + `SkImportWizard` | `skUseBulkEdit` + `SkBulkEditModal`
      - `SkToolbar` | `SkActionGroup` | `SkOverflowMenu` | `skUseToolbarActions` | `SkRowShowModal`
+     - `skUseFontScale` | `SkFontScaleControl` | `SK_FONT_SCALE_OPTIONS` (تحكم المستخدم بحجم الخط)
 
-2. معيار التحكم بكثافة الأدوات والإفصاح التدريجي (Progressive Disclosure — معيار دائم):
+2. معيار التحكم بكثافة الأدوات والإفصاح التدريجي والتفاعل بملء الشاشة (معيار دائم):
    - يظهر شريط الأدوات في سطر واحد غير ملتف مع إظهار الإجراءات الأساسية (`primary`: الإنشاء، البحث، التصفية على الشاشات الضيقة) وتجميع الإجراءات المتقاربة (`البيانات` للاستيراد والتصدير، `العرض` للأعمدة والكثافة والعروض المحفوظة).
    - الإجراءات التي لا تتسع لعرض الحاوية تنتقل تلقائياً عبر نمط Priority+ إلى قائمة "المزيد" (`SkOverflowMenu`) المتوافقة مع WAI-ARIA ولوحة المفاتيح، ولا يتجاوز العمق مستويين.
+   - نموذج التعديل (`SkRowEditModal`) يشغل كامل مساحة الشاشة دائماً، وجميع العناصر التفاعلية المنبثقة على الشاشات الصغيرة (`<= 640px`: نوافذ الإنشاء، العرض، التعديل الجماعي، الاستيراد، الفلاتر، البحث، القوائم المنبثقة) تتمدد تلقائياً لملء الشاشة بالكامل عبر القواعد العامة في `sk-base.css`.
    - يمكن ضبط أولوية كل إجراء أو سلوك القائمة عبر الخاصية `toolbar={{ overflow, maxVisible, actionPriorities }}` في `<SkDataTable />`.
+   - قاعدة الخطوط (معيار دائم): أحجام الخطوط تُستخدم عبر متغيرات --sk-text-* فقط، ولا تُستخدم أحجام ثابتة بالبكسل إلا في حالات موثّقة (مثل حقول الإدخال على الشاشات اللمسية بحد 16px لمنع التكبير التلقائي في iOS). استخدم `SkFontScaleControl` أو `skUseFontScale` للتحكم في `--sk-font-scale`.
 
 3. حدود استطاعة الإضافة (ما تدعمه الإضافة):
    - عرض الجداول المتجاوبة (`auto | scroll | cards | collapse`) مع دعم RTL/LTR.

@@ -32,7 +32,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
 
   if (isPreparing) {
     return (
-      <div className="py-10 text-center text-xs text-slate-500">
+      <div className="py-10 text-center sk-text-xs text-slate-500">
         {isAr ? "جارٍ فحص التطابق والتحقق من الصفوف..." : "Validating and matching rows..."}
       </div>
     );
@@ -40,7 +40,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
 
   if (previewError) {
     return (
-      <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-700">
+      <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 sk-text-xs text-rose-700">
         {previewError}
       </div>
     );
@@ -57,7 +57,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
   const statuses: SkImportRowStatus[] = ["new", "update", "skip", "error", "conflict"];
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 sk-text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -102,7 +102,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
 
       <div className="border border-slate-200 rounded-lg overflow-hidden max-h-72 overflow-y-auto">
         <table className="w-full text-start border-collapse">
-          <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 text-[11px] text-slate-600">
+          <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 sk-text-xs text-slate-600">
             <tr>
               <th className="px-2.5 py-2 text-start font-semibold">#</th>
               <th className="px-2.5 py-2 text-start font-semibold">
@@ -121,7 +121,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
                 </td>
                 <td className="px-2.5 py-2 whitespace-nowrap">
                   <span
-                    className={`inline-block px-2 py-0.5 rounded border text-[11px] font-medium ${STATUS_BADGE[row.status]}`}
+                    className={`inline-block px-2 py-0.5 rounded border sk-text-xs font-medium ${STATUS_BADGE[row.status]}`}
                   >
                     {t(`sk.import.status.${row.status}`, undefined, row.status)}
                   </span>
@@ -130,7 +130,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
                   {row.status === "update" && row.diffs.length > 0 && (
                     <div className="space-y-0.5">
                       {row.diffs.map((d) => (
-                        <div key={d.field} className="text-[11px]">
+                        <div key={d.field} className="sk-text-xs">
                           <span className="font-semibold text-slate-700">{d.label}:</span>{" "}
                           <span className="line-through text-rose-600">
                             {d.oldValue === undefined || d.oldValue === null ? "∅" : String(d.oldValue)}
@@ -145,7 +145,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
                   )}
 
                   {row.status === "new" && (
-                    <div className="text-[11px] text-slate-700">
+                    <div className="sk-text-xs text-slate-700">
                       {Object.entries(row.coercedValues)
                         .slice(0, 3)
                         .map(([k, v]) => `${k}: ${String(v)}`)
@@ -154,7 +154,7 @@ export const StepPreview: React.FC<StepPreviewProps> = ({
                   )}
 
                   {(row.errors.length > 0 || row.reason) && (
-                    <div className="text-[11px] text-slate-600">
+                    <div className="sk-text-xs text-slate-600">
                       {row.errors.length > 0 ? row.errors.join(" | ") : row.reason}
                     </div>
                   )}

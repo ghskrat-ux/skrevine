@@ -49,6 +49,15 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
     wasOpenRef.current = isOpen;
   }, [columns, isOpen, resourceDefinition]);
 
+  useEffect(() => {
+    if (!enabled || !isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [enabled, isOpen, onClose]);
+
   if (!enabled || !isOpen) return null;
 
   const writableFields = columns.filter((col) => {
@@ -72,32 +81,34 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3"
+      className="sk-modal-backdrop"
       role="dialog"
       aria-modal="true"
+      aria-label={isAr ? "إنشاء سجل جديد" : "Create New Record"}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
+        className="sk-modal-panel w-full max-w-lg rounded-xl border border-slate-200 bg-white dark:bg-slate-900 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50">
-          <h3 className="text-sm font-bold text-slate-900">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+          <h3 className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
             {isAr ? "إنشاء سجل جديد" : "Create New Record"}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label={isAr ? "إغلاق" : "Close"}
-            className="p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
+            className="sk-touch-target sk-focus-ring p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3 max-h-[75dvh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
+          <div className="sk-modal-body p-4 space-y-3 overflow-y-auto flex-1">
           {formError && (
-            <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+            <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 sk-text-xs text-rose-700">
               {formError}
             </div>
           )}
@@ -109,7 +120,7 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
 
             return (
               <div key={col.key} className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block sk-text-xs font-semibold text-slate-700">
                   {col.header}
                   {def?.required && <span className="text-rose-600 ms-1">*</span>}
                 </label>
@@ -118,7 +129,7 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
                   <select
                     value={String(val ?? "")}
                     onChange={(e) => setDraft((prev) => ({ ...prev, [col.key]: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
                   >
                     {def.options.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -127,7 +138,7 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
                     ))}
                   </select>
                 ) : def?.type === "bool" || col.cellType === "boolean" ? (
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+                  <label className="inline-flex items-center gap-2 sk-text-xs text-slate-700">
                     <input
                       type="checkbox"
                       checked={Boolean(val)}
@@ -148,12 +159,12 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
                             : e.target.value,
                       }))
                     }
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
                   />
                 )}
 
                 {errMsg && (
-                  <p className="text-[11px] text-rose-600">
+                  <p className="sk-text-xs text-rose-600">
                     {Array.isArray(errMsg) ? errMsg.join(", ") : errMsg}
                   </p>
                 )}
@@ -161,18 +172,20 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
             );
           })}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          </div>
+
+          <div className="shrink-0 flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50"
+              className="sk-touch-target sk-focus-ring px-3 py-1.5 sk-text-xs font-medium text-slate-600 border border-slate-200 bg-white rounded-md hover:bg-slate-50"
             >
               {isAr ? "إلغاء" : "Cancel"}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || retryAfterSeconds > 0}
-              className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-40"
+              className="sk-touch-target sk-focus-ring px-4 py-1.5 sk-text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-40"
             >
               {retryAfterSeconds > 0
                 ? isAr

@@ -1,7 +1,7 @@
 /** WAI-ARIA Menu Button overflow menu supporting keyboard navigation, active badge, and sub-panels. */
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal, X } from "lucide-react";
 import type { SkToolbarActionItem } from "./types";
 
 export interface SkOverflowMenuProps {
@@ -203,8 +203,21 @@ export const SkOverflowMenu: React.FC<SkOverflowMenuProps> = ({
           ? { position: "fixed", top: coords.top, left: coords.left, zIndex: 9999 }
           : { position: "fixed", top: 0, left: 0, zIndex: 9999 }
       }
-      className="sk-toolbar-menu min-w-[230px] max-w-[min(92vw,320px)] rounded-lg border shadow-lg p-1.5 text-xs"
+      className="sk-toolbar-menu min-w-[230px] max-w-[min(92vw,320px)] rounded-lg border shadow-lg p-1.5 sk-text-xs"
     >
+      <div className="sk-mobile-menu-header">
+        <span className="sk-text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+          {resolvedAriaLabel}
+        </span>
+        <button
+          type="button"
+          onClick={() => closeMenu(true)}
+          aria-label={isAr ? "إغلاق" : "Close"}
+          className="sk-touch-target sk-focus-ring inline-flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
       {activeSubItem ? (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-700">
@@ -255,7 +268,7 @@ export const SkOverflowMenu: React.FC<SkOverflowMenuProps> = ({
                     <span className="truncate">{child.label}</span>
                   </span>
                   {typeof child.activeCount === "number" && child.activeCount > 0 ? (
-                    <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 text-[10px] font-semibold tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 sk-text-xs font-semibold tabular-nums">
                       {child.activeCount}
                     </span>
                   ) : child.active ? (
@@ -295,7 +308,7 @@ export const SkOverflowMenu: React.FC<SkOverflowMenuProps> = ({
 
               <span className="inline-flex items-center gap-1.5 shrink-0">
                 {typeof item.activeCount === "number" && item.activeCount > 0 ? (
-                  <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 text-[10px] font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 sk-text-xs font-semibold tabular-nums">
                     {item.activeCount}
                   </span>
                 ) : item.active ? (
@@ -327,7 +340,7 @@ export const SkOverflowMenu: React.FC<SkOverflowMenuProps> = ({
         title={resolvedAriaLabel}
         onClick={() => (open ? closeMenu(false) : openAt(0))}
         onKeyDown={handleTriggerKeyDown}
-        className={`sk-touch-target sk-focus-ring sk-toolbar-btn relative inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap transition-colors ${
+        className={`sk-touch-target sk-focus-ring sk-toolbar-btn relative inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 sk-text-xs font-medium rounded-lg border whitespace-nowrap transition-colors ${
           open
             ? "bg-slate-900 text-white border-slate-900 dark:bg-sky-600 dark:border-sky-500"
             : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
@@ -338,7 +351,7 @@ export const SkOverflowMenu: React.FC<SkOverflowMenuProps> = ({
         {badgeCount > 0 && (
           <span
             data-testid="sk-overflow-badge"
-            className="inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-sky-600 text-white text-[10px] font-bold tabular-nums"
+            className="inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-sky-600 text-white sk-text-xs font-bold tabular-nums"
           >
             {badgeCount}
           </span>

@@ -38,7 +38,7 @@ export const SkDensitySwitcher: React.FC<SkDensitySwitcherProps> = ({
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
-          className={`px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap ${
+          className={`px-2.5 py-1 sk-text-xs rounded-md transition-colors whitespace-nowrap ${
             density === opt.value
               ? "bg-white text-slate-900 font-medium shadow-xs"
               : "text-slate-600 hover:text-slate-900"

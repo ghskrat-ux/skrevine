@@ -14,10 +14,10 @@ export const I18nExample: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="sk-title-xl font-bold text-slate-900">
             {isAr ? "i18nProvider — تعدد اللغات" : "i18nProvider — Localization"}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="sk-text-sm text-slate-600 mt-1">
             {isAr
               ? "يوفّر خطافات useTranslate و useSetLocale و useGetLocale لترجمة النصوص وتغيير اتجاه الصفحة تلقائياً."
               : "Provides useTranslate, useSetLocale, and useGetLocale to translate labels and flip RTL/LTR direction."}
@@ -28,7 +28,7 @@ export const I18nExample: React.FC = () => {
           <button
             type="button"
             onClick={() => setLocale("ar")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
               isAr ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -37,7 +37,7 @@ export const I18nExample: React.FC = () => {
           <button
             type="button"
             onClick={() => setLocale("en")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
               !isAr ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -47,7 +47,7 @@ export const I18nExample: React.FC = () => {
       </div>
 
       <div className="border border-slate-200 rounded-lg bg-white p-5 space-y-4">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
+        <div className="flex items-center gap-2 sk-text-xs text-slate-500">
           <Languages className="w-4 h-4 text-sky-600" />
           <span>
             {isAr ? "اللغة النشطة حالياً:" : "Active locale:"}{" "}
@@ -57,26 +57,26 @@ export const I18nExample: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <span dir="ltr" className="block text-xs font-mono text-slate-500">
+            <span dir="ltr" className="block sk-text-xs font-mono text-slate-500">
               t("posts.title")
             </span>
-            <span className="text-sm font-semibold text-slate-900 mt-1 block">
+            <span className="sk-text-sm font-semibold text-slate-900 mt-1 block">
               {t("posts.title")}
             </span>
           </div>
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <span dir="ltr" className="block text-xs font-mono text-slate-500">
+            <span dir="ltr" className="block sk-text-xs font-mono text-slate-500">
               t("status.published")
             </span>
-            <span className="text-sm font-semibold text-slate-900 mt-1 block">
+            <span className="sk-text-sm font-semibold text-slate-900 mt-1 block">
               {t("status.published")}
             </span>
           </div>
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <span dir="ltr" className="block text-xs font-mono text-slate-500">
+            <span dir="ltr" className="block sk-text-xs font-mono text-slate-500">
               t("actions.create")
             </span>
-            <span className="text-sm font-semibold text-slate-900 mt-1 block">
+            <span className="sk-text-sm font-semibold text-slate-900 mt-1 block">
               {t("actions.create")}
             </span>
           </div>

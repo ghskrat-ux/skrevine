@@ -78,7 +78,7 @@ const MultiSelectFilterBox: React.FC<CellInputProps> = ({ field, config, skFilte
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-300 transition-colors whitespace-nowrap"
+        className="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-300 transition-colors whitespace-nowrap"
       >
         <span className="truncate">
           {selected.length === 0
@@ -99,7 +99,7 @@ const MultiSelectFilterBox: React.FC<CellInputProps> = ({ field, config, skFilte
             return (
               <label
                 key={opt.value}
-                className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-50 cursor-pointer text-xs text-slate-700"
+                className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-50 cursor-pointer sk-text-xs text-slate-700"
               >
                 <input
                   type="checkbox"
@@ -115,7 +115,7 @@ const MultiSelectFilterBox: React.FC<CellInputProps> = ({ field, config, skFilte
             <button
               type="button"
               onClick={() => skFilters.clearColumnFilter(field)}
-              className="w-full mt-1 pt-1 border-t border-slate-100 text-[11px] text-slate-500 hover:text-rose-600 text-center"
+              className="w-full mt-1 pt-1 border-t border-slate-100 sk-text-xs text-slate-500 hover:text-rose-600 text-center"
             >
               {isAr ? "مسح التحديد" : "Clear"}
             </button>
@@ -153,7 +153,7 @@ export const SkColumnFilterInput: React.FC<CellInputProps> = ({
       <select
         value={val}
         onChange={(e) => skFilters.setColumnFilter(field, e.target.value, currentOperator)}
-        className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-sky-500"
+        className="w-full px-2 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-sky-500"
       >
         <option value="">{isAr ? "الكل" : "All"}</option>
         {(config.options ?? []).map((opt) => (
@@ -178,7 +178,7 @@ export const SkColumnFilterInput: React.FC<CellInputProps> = ({
             skFilters.setColumnFilter(field, raw === "true", "eq");
           }
         }}
-        className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-sky-500"
+        className="w-full px-2 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-sky-500"
       >
         <option value="">{isAr ? "الكل" : "All"}</option>
         <option value="true">{isAr ? "نعم" : "Yes"}</option>
@@ -197,14 +197,14 @@ export const SkColumnFilterInput: React.FC<CellInputProps> = ({
           value={arr[0] ?? ""}
           placeholder={isAr ? "من" : "Min"}
           onChange={(e) => skFilters.setColumnFilter(field, [e.target.value, arr[1] ?? ""], "between")}
-          className="w-1/2 px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-sky-500"
+          className="w-1/2 px-2 py-1.5 sk-text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-sky-500"
         />
         <input
           type={inputType}
           value={arr[1] ?? ""}
           placeholder={isAr ? "إلى" : "Max"}
           onChange={(e) => skFilters.setColumnFilter(field, [arr[0] ?? "", e.target.value], "between")}
-          className="w-1/2 px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-sky-500"
+          className="w-1/2 px-2 py-1.5 sk-text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-sky-500"
         />
       </div>
     );
@@ -220,7 +220,7 @@ export const SkColumnFilterInput: React.FC<CellInputProps> = ({
           value={currentOperator}
           onChange={(e) => skFilters.setColumnOperator(field, e.target.value as SkFilterOperator)}
           aria-label={isAr ? "نوع المطابقة" : "Operator"}
-          className="px-1.5 py-1.5 text-[11px] bg-slate-50 border border-slate-200 rounded-md text-slate-600 focus:outline-none focus:border-sky-500 shrink-0"
+          className="px-1.5 py-1.5 sk-text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-600 focus:outline-none focus:border-sky-500 shrink-0"
         >
           {allowedOperators.map((op) => (
             <option key={op} value={op}>
@@ -238,7 +238,7 @@ export const SkColumnFilterInput: React.FC<CellInputProps> = ({
             config.placeholder ??
             (config.type === "number" ? (isAr ? "رقم..." : "Num...") : isAr ? "تصفية..." : "Filter...")
           }
-          className={`w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-sky-500 ${
+          className={`w-full px-2 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-sky-500 ${
             inputType === "number" || inputType === "date" ? "font-mono tabular-nums" : ""
           } ${hasValue ? "pe-6" : ""}`}
         />
@@ -295,7 +295,7 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
         if (!config) return null;
         return (
           <div key={col.key} className="w-full space-y-1">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <label className="block sk-text-xs font-semibold text-slate-700 dark:text-slate-200">
               {col.label ?? col.key}
             </label>
             <SkColumnFilterInput
@@ -325,7 +325,7 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-700">
             <div className="flex items-center gap-2">
               <Filter className="w-4 h-4 text-sky-600" />
-              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <span className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
                 {isAr ? "تصفية" : "Filters"}
                 {skFilters.activeCount > 0 ? ` (${skFilters.activeCount})` : ""}
               </span>
@@ -335,7 +335,7 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => skFilters.clearAllFilters()}
-                  className="sk-inline-btn sk-focus-ring inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded"
+                  className="sk-inline-btn sk-focus-ring inline-flex items-center gap-1 px-2 py-1 sk-text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{isAr ? "مسح الكل" : "Clear all"}</span>
@@ -352,13 +352,13 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
             </div>
           </div>
 
-          <div className="overflow-y-auto px-4 py-3 flex-1">{filterInputsGrid}</div>
+          <div className="sk-modal-body overflow-y-auto px-4 py-3 flex-1">{filterInputsGrid}</div>
 
-          <div className="px-4 pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-end">
+          <div className="shrink-0 px-4 pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-end">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="sk-touch-target sk-focus-ring w-full sm:w-auto px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700"
+              className="sk-touch-target sk-focus-ring w-full sm:w-auto px-4 py-2 rounded-lg bg-sky-600 text-white sk-text-xs font-semibold hover:bg-sky-700"
             >
               {isAr ? "تم" : "Done"}
             </button>
@@ -381,7 +381,7 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="sk-touch-target sk-focus-ring inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+            className="sk-touch-target sk-focus-ring inline-flex items-center gap-2 px-3 py-1.5 sk-text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
           >
             <Filter className="w-3.5 h-3.5 text-sky-600" />
             <span>
@@ -399,7 +399,7 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
             <button
               type="button"
               onClick={() => skFilters.clearAllFilters()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 sk-text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-md whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{isAr ? "مسح الكل" : "Clear all"}</span>

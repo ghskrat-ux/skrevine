@@ -120,10 +120,10 @@ export const ListExample: React.FC<ListExampleProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="sk-title-xl font-bold text-slate-900">
             {isAr ? "useTable — عرض القائمة والبحث والترتيب" : "useTable — List, Search, Sort & Pagination"}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="sk-text-sm text-slate-600 mt-1">
             {isAr
               ? "يقرأ البيانات من GET /api/posts ويرسل معاملات الصفحات والفلترة والترتيب تلقائياً، كما يستخدم useMany لجلب أسماء التصنيفات."
               : "Reads from GET /api/posts with automatic pagination, sorting, and filtering, plus useMany for category names."}
@@ -134,7 +134,7 @@ export const ListExample: React.FC<ListExampleProps> = ({
           <button
             type="button"
             onClick={onCreatePost}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 sk-text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>{t("actions.create")}</span>
@@ -151,7 +151,7 @@ export const ListExample: React.FC<ListExampleProps> = ({
             value={searchText}
             onChange={(e) => handleSearchChange(e.target.value)}
             placeholder={t("search.placeholder")}
-            className="w-full ps-9 pe-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+            className="w-full ps-9 pe-3 py-2 sk-text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
           />
         </div>
 
@@ -161,7 +161,7 @@ export const ListExample: React.FC<ListExampleProps> = ({
               key={status}
               type="button"
               onClick={() => handleStatusChange(status)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 statusFilter === status
                   ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
@@ -176,9 +176,9 @@ export const ListExample: React.FC<ListExampleProps> = ({
       {/* Data Table */}
       <div className="border border-slate-200 rounded-lg bg-white overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
+          <table className="w-full sk-text-sm border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs font-semibold">
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 sk-text-xs font-semibold">
                 <th className="py-3 px-4 text-start">
                   <button
                     type="button"
@@ -227,14 +227,14 @@ export const ListExample: React.FC<ListExampleProps> = ({
                 ))
               ) : tableQuery.isError ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-sm text-rose-600">
+                  <td colSpan={6} className="p-8 text-center sk-text-sm text-rose-600">
                     {isAr ? "تعذر تحميل البيانات من السيرفر." : "Failed to load data from server."}
                   </td>
                 </tr>
               ) : posts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-8 text-center space-y-3">
-                    <p className="text-sm text-slate-500">
+                    <p className="sk-text-sm text-slate-500">
                       {isAr ? "لا توجد مقالات مطابقة لخيارات البحث الحالية." : "No matching posts found."}
                     </p>
                     <button
@@ -244,7 +244,7 @@ export const ListExample: React.FC<ListExampleProps> = ({
                         setStatusFilter("all");
                         setFilters([], "replace");
                       }}
-                      className="px-3 py-1.5 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50"
+                      className="px-3 py-1.5 sk-text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50"
                     >
                       {isAr ? "مسح الفلاتر" : "Clear Filters"}
                     </button>
@@ -255,19 +255,19 @@ export const ListExample: React.FC<ListExampleProps> = ({
                   const cat = categoryMap.get(String(post.categoryId));
                   return (
                     <tr key={post.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono text-xs text-slate-500 tabular-nums">
+                      <td className="py-3 px-4 font-mono sk-text-xs text-slate-500 tabular-nums">
                         #{post.id}
                       </td>
                       <td className="py-3 px-4 font-medium text-slate-900 max-w-xs truncate">
                         {post.title}
                       </td>
-                      <td className="py-3 px-4 text-slate-600 text-xs whitespace-nowrap">
+                      <td className="py-3 px-4 text-slate-600 sk-text-xs whitespace-nowrap">
                         {cat ? (isAr ? cat.title : cat.titleEn) : `#${post.categoryId}`}
                       </td>
-                      <td className={`py-3 px-4 text-xs font-medium whitespace-nowrap ${statusTextColor(post.status)}`}>
+                      <td className={`py-3 px-4 sk-text-xs font-medium whitespace-nowrap ${statusTextColor(post.status)}`}>
                         {statusLabel(post.status)}
                       </td>
-                      <td className="py-3 px-4 text-end font-mono text-xs text-slate-700 tabular-nums">
+                      <td className="py-3 px-4 text-end font-mono sk-text-xs text-slate-700 tabular-nums">
                         {post.views}
                       </td>
                       <td className="py-3 px-4">
@@ -322,7 +322,7 @@ export const ListExample: React.FC<ListExampleProps> = ({
         </div>
 
         {/* Pagination Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50 text-xs text-slate-600">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50 sk-text-xs text-slate-600">
           <span className="tabular-nums">
             {isAr
               ? `إجمالي السجلات: ${total} · صفحة ${currentPage} من ${Math.max(pageCount, 1)}`

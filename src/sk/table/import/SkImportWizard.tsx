@@ -1,5 +1,5 @@
 /** Import toolbar button and multi-step modal wizard container. */
-import React from "react";
+import React, { useEffect } from "react";
 import { useTranslate } from "@refinedev/core";
 import { Upload, X } from "lucide-react";
 import { StepMapping } from "./steps/StepMapping";
@@ -26,7 +26,7 @@ export const SkImportButton: React.FC<SkImportButtonProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className="sk-touch-target inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+      className="sk-touch-target inline-flex items-center gap-1.5 px-2.5 py-1 sk-text-xs font-medium rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 whitespace-nowrap"
     >
       <Upload className="w-3.5 h-3.5 text-sky-600" />
       <span>{t("sk.import.button", undefined, isAr ? "استيراد" : "Import")}</span>
@@ -50,6 +50,15 @@ export const SkImportWizard: React.FC<SkImportWizardProps> = ({
   isAr = true,
 }) => {
   const t = useTranslate();
+  useEffect(() => {
+    if (!enabled || !state.isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") actions.close();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [actions, enabled, state.isOpen]);
+
   if (!enabled || !state.isOpen) return null;
 
   const canAdvanceMapping =
@@ -83,30 +92,30 @@ export const SkImportWizard: React.FC<SkImportWizardProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3"
+      className="sk-modal-backdrop"
       role="dialog"
       aria-modal="true"
       onClick={actions.close}
     >
       <div
-        className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden flex flex-col max-h-[90dvh]"
+        className="sk-modal-panel w-full max-w-2xl rounded-xl border border-slate-200 bg-white dark:bg-slate-900 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50">
-          <h3 className="text-sm font-bold text-slate-900">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+          <h3 className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
             {t("sk.import.title", undefined, isAr ? "استيراد بيانات من ملف جدول" : "Import Data from Spreadsheet")}
           </h3>
           <button
             type="button"
             onClick={actions.close}
             aria-label={t("sk.import.close", undefined, isAr ? "إغلاق" : "Close")}
-            className="p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
+            className="sk-touch-target sk-focus-ring p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1 px-4 py-2 border-b border-slate-100 bg-slate-50/40 text-[11px]">
+        <div className="shrink-0 flex flex-wrap gap-1 px-4 py-2 border-b border-slate-100 bg-slate-50/40 sk-text-xs">
           {STEPS.map((stepKey) => {
             const active = state.step === stepKey;
             return (
@@ -122,7 +131,7 @@ export const SkImportWizard: React.FC<SkImportWizardProps> = ({
           })}
         </div>
 
-        <div className="p-4 overflow-y-auto flex-1">
+        <div className="sk-modal-body p-4 overflow-y-auto flex-1">
           {state.step === "upload" && (
             <StepUpload
               parsed={state.parsed}
@@ -190,7 +199,7 @@ export const SkImportWizard: React.FC<SkImportWizardProps> = ({
               <button
                 type="button"
                 onClick={handleBack}
-                className="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md bg-white hover:bg-slate-50"
+                className="px-3 py-1.5 sk-text-xs font-medium text-slate-600 border border-slate-200 rounded-md bg-white hover:bg-slate-50"
               >
                 {t("sk.import.back", undefined, isAr ? "السابق" : "Back")}
               </button>
@@ -201,7 +210,7 @@ export const SkImportWizard: React.FC<SkImportWizardProps> = ({
             <button
               type="button"
               onClick={actions.close}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md bg-white hover:bg-slate-50"
+              className="px-3 py-1.5 sk-text-xs font-medium text-slate-600 border border-slate-200 rounded-md bg-white hover:bg-slate-50"
             >
               {state.step === "result" && !state.isExecuting
                 ? t("sk.import.done", undefined, isAr ? "تم" : "Done")
@@ -219,7 +228,7 @@ export const SkImportWizard: React.FC<SkImportWizardProps> = ({
                     (state.isPreparingPreview || executableOpsCount === 0))
                 }
                 onClick={() => void handleNext()}
-                className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-40"
+                className="px-3 py-1.5 sk-text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-40"
               >
                 {state.step === "preview"
                   ? t("sk.import.execute", undefined, isAr ? "بدء التنفيذ" : "Start Import")

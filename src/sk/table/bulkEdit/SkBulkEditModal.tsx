@@ -1,5 +1,5 @@
 /** Permission-aware bulk edit modal with per-field enable toggle, explicit clear, and retry UI. */
-import React from "react";
+import React, { useEffect } from "react";
 import { useTranslate } from "@refinedev/core";
 import { RotateCcw, X } from "lucide-react";
 import { skBuildBulkPatch } from "./skBuildBulkPatch";
@@ -22,6 +22,15 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
   isAr = true,
 }) => {
   const t = useTranslate();
+  useEffect(() => {
+    if (!enabled || !state.isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") actions.close();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [actions, enabled, state.isOpen]);
+
   if (!enabled || !state.isOpen) return null;
 
   const patch = skBuildBulkPatch({
@@ -43,24 +52,24 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3"
+      className="sk-modal-backdrop"
       role="dialog"
       aria-modal="true"
       onClick={actions.close}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden flex flex-col max-h-[85dvh]"
+        className="sk-modal-panel w-full max-w-lg rounded-xl border border-slate-200 bg-white dark:bg-slate-900 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50">
-          <h3 className="text-sm font-bold text-slate-900">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+          <h3 className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
             {t("sk.bulkEdit.title", undefined, isAr ? "تعديل جماعي للسجلات المحددة" : "Bulk Edit Selected Records")}
           </h3>
           <button
             type="button"
             onClick={actions.close}
             aria-label={t("sk.bulkEdit.close", undefined, isAr ? "إغلاق" : "Close")}
-            className="p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
+            className="sk-touch-target sk-focus-ring p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
           >
             <X className="w-4 h-4" />
           </button>
@@ -71,7 +80,7 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
             e.preventDefault();
             if (canSubmit) void actions.applyBulkEdit();
           }}
-          className="p-4 space-y-3 overflow-y-auto flex-1 text-xs"
+          className="sk-modal-body p-4 space-y-3 overflow-y-auto flex-1 sk-text-xs"
         >
           {state.writableFields.map((field) => {
             const draft = state.fieldDrafts[field.key] ?? {
@@ -96,13 +105,13 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
                       onChange={(e) => actions.toggleField(field.key, e.target.checked)}
                     />
                     <span>{fieldTitle}</span>
-                    <span className="text-[11px] font-normal text-slate-500">
+                    <span className="sk-text-xs font-normal text-slate-500">
                       ({t("sk.bulkEdit.editField", undefined, isAr ? "تعديل هذا الحقل" : "Edit this field")})
                     </span>
                   </label>
 
                   {draft.enabled && !field.required && (
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-rose-700 cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 sk-text-xs text-rose-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={draft.clear}
@@ -119,7 +128,7 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
                       <select
                         value={String(draft.value ?? "")}
                         onChange={(e) => actions.setFieldValue(field.key, e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                        className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
                       >
                         <option value="">{isAr ? "-- اختر قيمة --" : "-- Select --"}</option>
                         {field.options.map((opt) => (
@@ -129,7 +138,7 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
                         ))}
                       </select>
                     ) : field.type === "bool" || field.cellType === "boolean" ? (
-                      <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+                      <label className="inline-flex items-center gap-2 sk-text-xs text-slate-700">
                         <input
                           type="checkbox"
                           checked={Boolean(draft.value)}
@@ -150,7 +159,7 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
                           draft.value === undefined || draft.value === null ? "" : String(draft.value)
                         }
                         onChange={(e) => actions.setFieldValue(field.key, e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                        className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
                       />
                     )}
                   </div>
@@ -191,7 +200,7 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
 
               {state.result.rejected.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] text-rose-700 max-h-24 overflow-y-auto space-y-0.5">
+                  <div className="sk-text-xs text-rose-700 max-h-24 overflow-y-auto space-y-0.5">
                     {state.result.rejected.map((r, i) => (
                       <div key={`${r.id}-${i}`}>
                         #{r.id}: {r.message}
@@ -218,14 +227,14 @@ export const SkBulkEditModal: React.FC<SkBulkEditModalProps> = ({
             <button
               type="button"
               onClick={actions.close}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50"
+              className="px-3 py-1.5 sk-text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50"
             >
               {t("sk.bulkEdit.cancel", undefined, isAr ? "إلغاء" : "Cancel")}
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-40"
+              className="px-3 py-1.5 sk-text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-40"
             >
               {state.retryAfterSeconds > 0
                 ? isAr

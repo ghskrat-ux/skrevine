@@ -1,7 +1,7 @@
 /** Grouped toolbar action menu (e.g., Data or View) preserving 2-level max progressive disclosure. */
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { SkToolbarActionItem } from "./types";
 
 export interface SkActionGroupProps {
@@ -191,8 +191,21 @@ export const SkActionGroup: React.FC<SkActionGroupProps> = ({
           ? { position: "fixed", top: coords.top, left: coords.left, zIndex: 9999 }
           : { position: "fixed", top: 0, left: 0, zIndex: 9999 }
       }
-      className="sk-toolbar-menu min-w-[238px] max-w-[min(92vw,320px)] rounded-lg border shadow-lg p-1.5 text-xs"
+      className="sk-toolbar-menu min-w-[238px] max-w-[min(92vw,320px)] rounded-lg border shadow-lg p-1.5 sk-text-xs"
     >
+      <div className="sk-mobile-menu-header">
+        <span className="sk-text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+          {action.label}
+        </span>
+        <button
+          type="button"
+          onClick={() => closeMenu(true)}
+          aria-label={isAr ? "إغلاق" : "Close"}
+          className="sk-touch-target sk-focus-ring inline-flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
       {action.renderPanel ? (
         <div className="max-h-72 overflow-y-auto">
           {action.renderPanel({ close: () => closeMenu(true) })}
@@ -245,7 +258,7 @@ export const SkActionGroup: React.FC<SkActionGroupProps> = ({
               </span>
               <span className="inline-flex items-center gap-1.5 shrink-0">
                 {typeof child.activeCount === "number" && child.activeCount > 0 ? (
-                  <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 text-[10px] font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 sk-text-xs font-semibold tabular-nums">
                     {child.activeCount}
                   </span>
                 ) : child.active ? (
@@ -277,7 +290,7 @@ export const SkActionGroup: React.FC<SkActionGroupProps> = ({
         title={action.label}
         onClick={() => (open ? closeMenu(false) : openAt(0))}
         onKeyDown={handleTriggerKeyDown}
-        className={`sk-touch-target sk-focus-ring sk-toolbar-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap transition-colors ${
+        className={`sk-touch-target sk-focus-ring sk-toolbar-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 sk-text-xs font-medium rounded-lg border whitespace-nowrap transition-colors ${
           open || badgeCount > 0
             ? "bg-sky-50 border-sky-300 text-sky-900 dark:bg-sky-950/60 dark:border-sky-600 dark:text-sky-100"
             : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -286,7 +299,7 @@ export const SkActionGroup: React.FC<SkActionGroupProps> = ({
         {action.icon && <span className="shrink-0">{action.icon}</span>}
         {!iconsOnly && <span>{action.label}</span>}
         {badgeCount > 0 && (
-          <span className="inline-flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-sky-600 text-white text-[10px] font-bold tabular-nums">
+          <span className="inline-flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-sky-600 text-white sk-text-xs font-bold tabular-nums">
             {badgeCount}
           </span>
         )}

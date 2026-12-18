@@ -21,7 +21,7 @@ export const SkCreateButton: React.FC<SkCreateButtonProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className="sk-touch-target inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap"
+      className="sk-touch-target inline-flex items-center gap-1.5 px-3 py-1.5 sk-text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap"
     >
       <Plus className="w-3.5 h-3.5 shrink-0" />
       <span>{label ?? (isAr ? "إنشاء جديد" : "Create")}</span>

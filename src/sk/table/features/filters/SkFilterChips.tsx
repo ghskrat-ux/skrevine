@@ -24,8 +24,8 @@ export const SkFilterChips: React.FC<SkFilterChipsProps> = ({
   if (!enabled || chips.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="text-[11px] font-semibold text-slate-500">
+    <div className="flex flex-wrap items-center gap-1.5 sk-text-xs">
+      <span className="sk-text-xs font-semibold text-slate-500">
         {isAr ? "الفلاتر الفعالة:" : "Active filters:"}
       </span>
       {chips.map((chip) => (
@@ -42,7 +42,7 @@ export const SkFilterChips: React.FC<SkFilterChipsProps> = ({
       <button
         type="button"
         onClick={onClearAll}
-        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-md whitespace-nowrap"
+        className="inline-flex items-center gap-1 px-2.5 py-1 sk-text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-md whitespace-nowrap"
       >
         <RotateCcw className="w-3 h-3" />
         <span>{isAr ? "مسح الكل" : "Clear all"}</span>

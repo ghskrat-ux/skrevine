@@ -49,6 +49,7 @@ import { AuthExample } from "./components/AuthExample";
 import { AccessExample } from "./components/AccessExample";
 import { NotificationsExample } from "./components/NotificationsExample";
 import { I18nExample } from "./components/I18nExample";
+import { SkFontScaleControl } from "./sk";
 
 const SIDEBAR_ITEMS: Array<{
   id: RefineElementId;
@@ -129,13 +130,13 @@ const RefineWorkspace: React.FC = () => {
               e.preventDefault();
               handleSelectSection("overview");
             }}
-            className="text-base font-bold tracking-tight text-slate-900 truncate min-w-0"
+            className="sk-text-base font-bold tracking-tight text-slate-900 truncate min-w-0"
           >
             {t("app.title")}
           </a>
         </div>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <nav className="hidden md:flex items-center gap-6 sk-text-sm font-medium text-slate-600">
           <button
             type="button"
             onClick={() => handleSelectSection("overview")}
@@ -182,11 +183,12 @@ const RefineWorkspace: React.FC = () => {
           </button>
         </nav>
 
-        <div className="shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <SkFontScaleControl />
           <button
             type="button"
             onClick={toggleLanguage}
-            className="px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="sk-touch-target min-h-[44px] px-3 py-2 sk-text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             {isAr ? "English" : "العربية"}
           </button>
@@ -208,7 +210,7 @@ const RefineWorkspace: React.FC = () => {
           data-open={drawerOpen}
           className="sk-sidebar bg-white border border-slate-200 rounded-lg p-2 space-y-1 lg:sticky lg:top-16"
         >
-          <div className="px-2 py-1.5 flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 mb-1">
+          <div className="px-2 py-1.5 flex items-center justify-between sk-text-xs text-slate-500 border-b border-slate-100 mb-1">
             <span className="font-semibold text-slate-700">
               {isAr ? "عناصر إطار Refine" : "Refine Elements"}
             </span>
@@ -234,7 +236,7 @@ const RefineWorkspace: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectSection(item.id)}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 text-start ${
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-md sk-text-xs font-medium transition-colors whitespace-nowrap shrink-0 text-start ${
                     isActive
                       ? "bg-sky-50 text-sky-800 font-semibold"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
@@ -247,7 +249,7 @@ const RefineWorkspace: React.FC = () => {
             })}
           </div>
 
-          <div className="pt-2 mt-1.5 border-t border-slate-100 px-2 py-1 text-xs text-slate-500">
+          <div className="pt-2 mt-1.5 border-t border-slate-100 px-2 py-1 sk-text-xs text-slate-500">
             <span>{isAr ? "المستخدم:" : "User:"} </span>
             <strong className="text-slate-800 font-medium">
               {identity ? `${identity.name} (${identity.role})` : isAr ? "غير مسجل" : "Guest"}

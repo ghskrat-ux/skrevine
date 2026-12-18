@@ -5,8 +5,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { Refine } from "@refinedev/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
+  SkCreateModal,
   SkDataTable,
   SkOverflowMenu,
+  SkRowEditModal,
+  SkRowShowModal,
+  SkSearchInput,
   SkToolbar,
   skComputeToolbarActions,
   skResolveFeatures,
@@ -304,3 +308,93 @@ describe("Render loop stability across widths", () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe("Fullscreen edit form & small-screen fullscreen interactive overlays", () => {
+  it("renders SkRowEditModal in fullscreen across all viewports and closes on Escape", () => {
+    const onClose = vi.fn();
+    render(
+      <SkRowEditModal
+        enabled={true}
+        record={{ id: 42, title: "Editable Title" }}
+        columns={[
+          { key: "id", header: "ID" },
+          { key: "title", header: "Title" },
+        ]}
+        isSubmitting={false}
+        fieldErrors={{}}
+        formError={null}
+        retryAfterSeconds={0}
+        onSubmit={vi.fn()}
+        onClose={onClose}
+        isAr={false}
+      />
+    );
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.className).toContain("sk-modal-backdrop--fullscreen");
+    expect((dialog.firstElementChild as HTMLElement).className).toContain(
+      "sk-modal-panel--fullscreen"
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies global sk-modal-backdrop/panel classes on SkCreateModal and SkRowShowModal and opens compact SkSearchInput fullscreen", () => {
+    const onSearchCloseClear = vi.fn();
+    const { rerender } = render(
+      <SkCreateModal
+        enabled={true}
+        isOpen={true}
+        columns={[{ key: "title", header: "Title" }]}
+        isSubmitting={false}
+        fieldErrors={{}}
+        formError={null}
+        retryAfterSeconds={0}
+        onSubmit={vi.fn()}
+        onClose={vi.fn()}
+        isAr={false}
+      />
+    );
+    expect(screen.getByRole("dialog").className).toContain("sk-modal-backdrop");
+    expect((screen.getByRole("dialog").firstElementChild as HTMLElement).className).toContain(
+      "sk-modal-panel"
+    );
+
+    rerender(
+      <Refine
+        dataProvider={dataProvider}
+        authProvider={authProvider}
+        accessControlProvider={accessControlProvider}
+        notificationProvider={notificationProvider}
+        i18nProvider={i18nProvider}
+        routerProvider={routerProvider}
+        options={{ syncWithLocation: false, disableTelemetry: true }}
+      >
+        <SkRowShowModal
+          row={{ id: 7, title: "Hello" }}
+          rowId={7}
+          columns={[{ key: "title", header: "Title" }]}
+          onClose={vi.fn()}
+          isAr={false}
+        />
+      </Refine>
+    );
+    expect(screen.getByRole("dialog").className).toContain("sk-modal-backdrop");
+
+    rerender(
+      <SkSearchInput
+        enabled={true}
+        value=""
+        onChange={vi.fn()}
+        onClear={onSearchCloseClear}
+        compact={true}
+        isAr={false}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open search" }));
+    const searchDialog = screen.getByRole("dialog", { name: "Global table search" });
+    expect(searchDialog.className).toContain("sk-modal-backdrop--fullscreen");
+  });
+});
+

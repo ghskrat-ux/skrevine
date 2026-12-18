@@ -109,7 +109,7 @@ export const SkResponsiveTableExample: React.FC = () => {
       priority: 1,
       sortable: true,
       render: (row) => (
-        <span className="font-mono text-xs text-slate-500 tabular-nums">#{row.id}</span>
+        <span className="font-mono sk-text-xs text-slate-500 tabular-nums">#{row.id}</span>
       ),
     },
     {
@@ -126,7 +126,7 @@ export const SkResponsiveTableExample: React.FC = () => {
       render: (row) => {
         const cat = categoryMap.get(String(row.categoryId));
         return (
-          <span className="text-xs text-slate-600">
+          <span className="sk-text-xs text-slate-600">
             {cat ? (isAr ? cat.title : cat.titleEn) : `#${row.categoryId}`}
           </span>
         );
@@ -138,7 +138,7 @@ export const SkResponsiveTableExample: React.FC = () => {
       priority: 2,
       render: (row) => (
         <span
-          className={`text-xs font-medium ${
+          className={`sk-text-xs font-medium ${
             row.status === "published"
               ? "text-emerald-700"
               : row.status === "draft"
@@ -157,7 +157,7 @@ export const SkResponsiveTableExample: React.FC = () => {
       align: "end",
       sortable: true,
       render: (row) => (
-        <span className="font-mono text-xs text-slate-700 tabular-nums">{row.views}</span>
+        <span className="font-mono sk-text-xs text-slate-700 tabular-nums">{row.views}</span>
       ),
     },
     {
@@ -165,7 +165,7 @@ export const SkResponsiveTableExample: React.FC = () => {
       header: isAr ? "مميز" : "Featured",
       priority: 5,
       render: (row) => (
-        <span className="text-xs text-slate-700">
+        <span className="sk-text-xs text-slate-700">
           {row.featured ? (isAr ? "نعم" : "Yes") : isAr ? "لا" : "No"}
         </span>
       ),
@@ -176,7 +176,7 @@ export const SkResponsiveTableExample: React.FC = () => {
       priority: 5,
       sortable: true,
       render: (row) => (
-        <span className="font-mono text-xs text-slate-500 tabular-nums">{row.createdAt}</span>
+        <span className="font-mono sk-text-xs text-slate-500 tabular-nums">{row.createdAt}</span>
       ),
     },
   ];
@@ -205,7 +205,7 @@ export const SkResponsiveTableExample: React.FC = () => {
                 key={m.value}
                 type="button"
                 onClick={() => setMode(m.value)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`px-2.5 py-1 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   mode === m.value
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -216,7 +216,7 @@ export const SkResponsiveTableExample: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 sk-text-xs text-slate-600 tabular-nums">
             <span>
               {isAr ? "عرض الحاوية:" : "Container:"}{" "}
               <strong className="font-mono text-slate-900">{containerWidth}px</strong>
@@ -243,7 +243,7 @@ export const SkResponsiveTableExample: React.FC = () => {
         <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
           <label
             htmlFor="container-width-slider"
-            className="text-xs font-medium text-slate-700 whitespace-nowrap"
+            className="sk-text-xs font-medium text-slate-700 whitespace-nowrap"
           >
             {isAr ? "تجربة عرض الحاوية:" : "Test container width:"}
           </label>
@@ -273,7 +273,7 @@ export const SkResponsiveTableExample: React.FC = () => {
                   setUseFullWidth(false);
                   setSliderWidth(preset.val);
                 }}
-                className="px-2.5 py-1 text-xs font-mono border border-slate-200 rounded hover:bg-slate-50 text-slate-700 whitespace-nowrap"
+                className="px-2.5 py-1 sk-text-xs font-mono border border-slate-200 rounded hover:bg-slate-50 text-slate-700 whitespace-nowrap"
               >
                 {preset.label}
               </button>
@@ -281,7 +281,7 @@ export const SkResponsiveTableExample: React.FC = () => {
             <button
               type="button"
               onClick={() => setUseFullWidth(true)}
-              className={`px-2.5 py-1 text-xs border rounded whitespace-nowrap ${
+              className={`px-2.5 py-1 sk-text-xs border rounded whitespace-nowrap ${
                 useFullWidth
                   ? "bg-sky-50 border-sky-300 text-sky-800 font-medium"
                   : "border-slate-200 text-slate-700 hover:bg-slate-50"

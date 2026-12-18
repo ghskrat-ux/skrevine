@@ -1,5 +1,5 @@
 /** Record details modal backed by Refine useShow, filtering out unreadable fields and handling 404. */
-import React from "react";
+import React, { useEffect } from "react";
 import { useShow, type BaseRecord } from "@refinedev/core";
 import { AlertCircle, X } from "lucide-react";
 import { skIsNotFoundError } from "../contract/skEnvelope";
@@ -33,6 +33,15 @@ export function SkRowShowModal<TData extends BaseRecord = BaseRecord>({
     queryOptions: { enabled: Boolean(resource) && isEnabled },
   });
 
+  useEffect(() => {
+    if (!isEnabled) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isEnabled, onClose]);
+
   if (!isEnabled || !row) return null;
 
   const isNotFound = Boolean(resource && query.isError && skIsNotFoundError(query.error));
@@ -45,30 +54,31 @@ export function SkRowShowModal<TData extends BaseRecord = BaseRecord>({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
+      className="sk-modal-backdrop"
       role="dialog"
       aria-modal="true"
+      aria-label={isAr ? `تفاصيل السجل #${String(rowId)}` : `Record #${String(rowId)}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
+        className="sk-modal-panel w-full max-w-lg rounded-xl border border-slate-200 bg-white dark:bg-slate-900 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50">
-          <h3 className="text-sm font-bold text-slate-900">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+          <h3 className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
             {isAr ? `تفاصيل السجل #${String(rowId)}` : `Record #${String(rowId)}`}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label={isAr ? "إغلاق" : "Close"}
-            className="p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
+            className="sk-touch-target sk-focus-ring p-1.5 text-slate-500 hover:text-slate-800 rounded-md hover:bg-slate-100"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 max-h-[70dvh] overflow-y-auto divide-y divide-slate-100">
+        <div className="sk-modal-body p-4 flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
           {resource && query.isLoading ? (
             <div className="space-y-2.5 py-2">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -78,10 +88,10 @@ export function SkRowShowModal<TData extends BaseRecord = BaseRecord>({
           ) : isNotFound ? (
             <div className="py-6 text-center space-y-2">
               <AlertCircle className="w-7 h-7 text-amber-600 mx-auto" />
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="sk-text-sm font-semibold text-slate-900">
                 {isAr ? "السجل غير موجود" : "not found"}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="sk-text-xs text-slate-500">
                 {isAr ? "ربما تم حذف هذا السجل أو تغيّر معرّفه." : "This record may have been deleted."}
               </p>
             </div>
@@ -89,10 +99,10 @@ export function SkRowShowModal<TData extends BaseRecord = BaseRecord>({
             readableColumns.map((col) => (
               <div
                 key={col.key}
-                className="py-2.5 flex items-start justify-between gap-4 text-xs"
+                className="py-2.5 flex items-start justify-between gap-4 sk-text-xs"
               >
                 <span className="font-semibold text-slate-500 shrink-0">{col.header}</span>
-                <div className="text-end text-slate-800 min-w-0">
+                <div className="text-end text-slate-800 dark:text-slate-100 min-w-0">
                   {renderSkCell(col, record, isAr)}
                 </div>
               </div>

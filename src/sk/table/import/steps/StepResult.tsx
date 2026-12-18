@@ -28,7 +28,7 @@ export const StepResult: React.FC<StepResultProps> = ({
       : 100;
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 sk-text-xs">
       <div className="border border-slate-200 rounded-lg p-3 bg-white space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-slate-800">
@@ -99,7 +99,7 @@ export const StepResult: React.FC<StepResultProps> = ({
           {execution.items.slice(0, 200).map((item, idx) => (
             <div
               key={`${item.rowNumber}-${idx}`}
-              className="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px]"
+              className="flex items-center justify-between gap-2 px-3 py-1.5 sk-text-xs"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-mono text-slate-500">#{item.rowNumber}</span>

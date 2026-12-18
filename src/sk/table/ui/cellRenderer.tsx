@@ -62,7 +62,7 @@ export function renderSkCell<TData extends Record<string, any>>(
     case "number": {
       const num = Number(raw);
       return (
-        <span className="font-mono text-xs text-slate-800 tabular-nums">
+        <span className="font-mono sk-text-xs text-slate-800 tabular-nums">
           {Number.isFinite(num) ? new Intl.NumberFormat(locale).format(num) : String(raw)}
         </span>
       );
@@ -79,7 +79,7 @@ export function renderSkCell<TData extends Record<string, any>>(
           }).format(num)
         : String(raw);
       return (
-        <span className="font-mono text-xs font-medium text-slate-900 tabular-nums">
+        <span className="font-mono sk-text-xs font-medium text-slate-900 tabular-nums">
           {formatted}
         </span>
       );
@@ -89,7 +89,7 @@ export function renderSkCell<TData extends Record<string, any>>(
       const d = new Date(String(raw));
       const text = Number.isNaN(d.getTime()) ? String(raw) : d.toISOString().slice(0, 10);
       return (
-        <span className="font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+        <span className="font-mono sk-text-xs text-slate-600 tabular-nums whitespace-nowrap">
           {text}
         </span>
       );
@@ -106,7 +106,7 @@ export function renderSkCell<TData extends Record<string, any>>(
         : key;
       return (
         <span
-          className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded border whitespace-nowrap ${BADGE_CLASSES[color]}`}
+          className={`inline-flex items-center px-2 py-0.5 sk-text-xs font-medium rounded border whitespace-nowrap ${BADGE_CLASSES[color]}`}
         >
           {label}
         </span>
@@ -119,7 +119,7 @@ export function renderSkCell<TData extends Record<string, any>>(
         ? opts.trueLabel ?? (isAr ? "نعم" : "Yes")
         : opts.falseLabel ?? (isAr ? "لا" : "No");
       return (
-        <span className={`text-xs font-medium ${val ? "text-emerald-700" : "text-slate-500"}`}>
+        <span className={`sk-text-xs font-medium ${val ? "text-emerald-700" : "text-slate-500"}`}>
           {label}
         </span>
       );
@@ -134,7 +134,7 @@ export function renderSkCell<TData extends Record<string, any>>(
           href={safeHref}
           target={safeHref.startsWith("http") ? "_blank" : undefined}
           rel={safeHref.startsWith("http") ? "noopener noreferrer" : undefined}
-          className="text-xs font-medium text-sky-700 hover:underline whitespace-nowrap"
+          className="sk-text-xs font-medium text-sky-700 hover:underline whitespace-nowrap"
         >
           {opts.linkLabel ?? rawStr}
         </a>

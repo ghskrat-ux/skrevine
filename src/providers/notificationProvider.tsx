@@ -67,9 +67,9 @@ export const NotificationContainer: React.FC = () => {
               <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-slate-900">{toast.message}</p>
+              <p className="sk-text-sm font-medium text-slate-900">{toast.message}</p>
               {toast.description && (
-                <p className="text-xs text-slate-500 mt-0.5">{toast.description}</p>
+                <p className="sk-text-xs text-slate-500 mt-0.5">{toast.description}</p>
               )}
             </div>
             <button

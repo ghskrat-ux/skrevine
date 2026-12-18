@@ -43,7 +43,7 @@ export const StepMatch: React.FC<StepMatchProps> = ({
   };
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-4 sk-text-xs">
       <div className="border border-slate-200 rounded-lg p-3 bg-white space-y-2">
         <div className="font-semibold text-slate-800">
           {t("sk.import.matchKeyLabel", undefined, isAr ? "عمود المطابقة" : "Match Column")}
@@ -71,7 +71,7 @@ export const StepMatch: React.FC<StepMatchProps> = ({
           })}
         </div>
 
-        <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-3 text-[11px] text-slate-700">
+        <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-3 sk-text-xs text-slate-700">
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
@@ -154,7 +154,7 @@ export const StepMatch: React.FC<StepMatchProps> = ({
 
           {policy.onMatch === "update" && canUpdate && (
             <div className="pt-1 space-y-1">
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block sk-text-xs font-medium text-slate-600">
                 {t("sk.import.updateModeLabel", undefined, isAr ? "نطاق التحديث" : "Update Scope")}
               </label>
               <select

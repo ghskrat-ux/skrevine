@@ -30,10 +30,10 @@ export const AuthExample: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">
+        <h1 className="sk-title-xl font-bold text-slate-900">
           {isAr ? "authProvider — المصادقة وهوية المستخدم" : "authProvider — Auth & Identity"}
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="sk-text-sm text-slate-600 mt-1">
           {isAr
             ? "يدير تسجيل الدخول والخروج وجلب بيانات المستخدم الحالي وصلاحياته عبر خطافات useLogin و useLogout و useGetIdentity."
             : "Manages login, logout, current user identity, and permissions using useLogin, useLogout, and useGetIdentity."}
@@ -44,11 +44,11 @@ export const AuthExample: React.FC = () => {
         {/* Current Identity Card */}
         <div className="border border-slate-200 rounded-lg bg-white p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="sk-text-sm font-semibold text-slate-900">
               {isAr ? "حالة الجلسة الحالية" : "Current Session State"}
             </h2>
             <span
-              className={`text-xs font-medium ${
+              className={`sk-text-xs font-medium ${
                 isAuthenticated ? "text-emerald-700" : "text-slate-500"
               }`}
             >
@@ -69,13 +69,13 @@ export const AuthExample: React.FC = () => {
                   <User className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">{identity.name}</p>
-                  <p dir="ltr" className="text-xs text-slate-500 font-mono">
+                  <p className="sk-text-sm font-semibold text-slate-900">{identity.name}</p>
+                  <p dir="ltr" className="sk-text-xs text-slate-500 font-mono">
                     {identity.email}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-xs text-slate-600">
+              <div className="flex items-center gap-2 sk-text-xs text-slate-600">
                 <ShieldCheck className="w-4 h-4 text-sky-600" />
                 <span>
                   {isAr ? "الدور (usePermissions):" : "Role (usePermissions):"}{" "}
@@ -87,14 +87,14 @@ export const AuthExample: React.FC = () => {
                 type="button"
                 disabled={loggingOut}
                 onClick={() => logout()}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-rose-700 border border-rose-200 rounded-lg hover:bg-rose-50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2 sk-text-xs font-medium text-rose-700 border border-rose-200 rounded-lg hover:bg-rose-50 transition-colors whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>{isAr ? "تسجيل الخروج (useLogout)" : "Sign Out (useLogout)"}</span>
               </button>
             </div>
           ) : (
-            <div className="pt-2 border-t border-slate-100 text-sm text-slate-500">
+            <div className="pt-2 border-t border-slate-100 sk-text-sm text-slate-500">
               {isAr
                 ? "لا توجد جلسة نشطة الآن. اختر حساباً من البطاقة المجاورة لتسجيل الدخول."
                 : "No active session. Choose a demo account from the adjacent card to sign in."}
@@ -104,12 +104,12 @@ export const AuthExample: React.FC = () => {
 
         {/* Login Switcher Card */}
         <div className="border border-slate-200 rounded-lg bg-white p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="sk-text-sm font-semibold text-slate-900">
             {isAr ? "تسجيل الدخول السريع (useLogin)" : "Quick Sign In (useLogin)"}
           </h2>
 
           <div className="space-y-1.5">
-            <label htmlFor="auth-name" className="block text-xs font-medium text-slate-600">
+            <label htmlFor="auth-name" className="block sk-text-xs font-medium text-slate-600">
               {isAr ? "اسم مخصص (اختياري)" : "Custom display name (optional)"}
             </label>
             <input
@@ -118,7 +118,7 @@ export const AuthExample: React.FC = () => {
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               placeholder={isAr ? "مثال: خالد العتيبي" : "e.g. Alex Morgan"}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+              className="w-full px-3 py-2 sk-text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
             />
           </div>
 
@@ -133,7 +133,7 @@ export const AuthExample: React.FC = () => {
                   role: "admin",
                 })
               }
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 sk-text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>{isAr ? "دخول كـ Admin (كامل الصلاحيات)" : "Sign in as Admin"}</span>
@@ -149,7 +149,7 @@ export const AuthExample: React.FC = () => {
                   role: "viewer",
                 })
               }
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 sk-text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>{isAr ? "دخول كـ Viewer (قراءة فقط)" : "Sign in as Viewer"}</span>

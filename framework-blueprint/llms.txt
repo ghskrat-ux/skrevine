@@ -6,6 +6,7 @@
 - لا تفتح أو تقرأ أو تعدّل الملفات الداخلية داخل `src/sk/table/**` أو `node_modules/`.
 - التزم بعقد `api-contract.yaml v0.8.0` عبر مزودات الإضافة الجاهزة ولا تكتب طلبات `fetch` يدوية متجاوزةً لها.
 - قاعدة الطلبات خارج الاستطاعة: إذا طلب المستخدم ميزة غير مدعومة في الإضافة (مثل: Inline Cell Editing، Pivot، Tree/Grouped Rows، Row Drag-and-Drop، دمج الخلايا، تصدير PDF، أو تغيير عقد API عن v0.8.0) فامتنع تماماً عن تعديل ملفات `src/sk/`، وأظهر للمستخدم ملاحظة واضحة بأن الطلب خارج استطاعة الإضافة مع اقتراح أقرب بديل مدعوم (مثل `SkRowEditModal` أو `SkBulkEditModal` أو `render` المخصص).
+- قاعدة أحجام الخطوط: أحجام الخطوط تُستخدم عبر متغيرات --sk-text-* فقط، ولا تُستخدم أحجام ثابتة بالبكسل إلا في حالات موثّقة.
 
 [Supported Public API (import from "src/sk")]
 1) Refine Providers & Access:
@@ -19,7 +20,7 @@
    - جدول مخصص بالكامل: `skUseTable(...)` + `<SkResponsiveTable ... />` + `<SkRowShowModal />`
 
 3) Progressive Disclosure Toolbar & Standalone Feature Hooks:
-   - Standard (permanent): single-row toolbar (`primary` stays visible, `Data` & `View` grouped, overflow into WAI-ARIA `SkOverflowMenu` by container width via ResizeObserver, max 2 disclosure levels).
+   - Standard (permanent): single-row toolbar (`primary` stays visible, `Data` & `View` grouped, overflow into WAI-ARIA `SkOverflowMenu` by container width via ResizeObserver, max 2 disclosure levels); `SkRowEditModal` renders fullscreen on all viewports, and all interactive dialogs/menus/sheets expand to fullscreen on small screens (`<= 640px`) via global `sk-base.css` rules.
    - `skUseToolbarActions` (+ `SkToolbar`, `SkActionGroup`, `SkOverflowMenu`, `skComputeToolbarActions`)
    - `skUseSorting`
    - `skUseFilters` (+ `SkColumnFilterRow`, `SkCompactFilterPanel` with narrow bottom-sheet mode, `SkFilterChips`, `skFilterSchemaFromResourceDefinition`)
@@ -36,6 +37,11 @@
    - `skUseCreateRecord` (+ `SkCreateButton`, `SkCreateModal`)
    - `skUseImport` (+ `SkImportButton`, `SkImportWizard`)
    - `skUseBulkEdit` (+ `SkBulkEditModal`)
+
+4) Typography & User Font Scale:
+   - `skUseFontScale()` -> `{ state: { scale, scaleKey, options }, actions: { setScale, setScaleByKey, resetScale } }`
+   - `<SkFontScaleControl />` (accessible header dropdown for `--sk-font-scale`: 0.9 / 1 / 1.15 / 1.3, min 44px touch targets)
+   - Rule: أحجام الخطوط تُستخدم عبر متغيرات --sk-text-* فقط، ولا تُستخدم أحجام ثابتة بالبكسل إلا في حالات موثّقة (`.sk-text-xs`..`.sk-text-2xl`, `--sk-text-xs`..`--sk-text-2xl`).
 
 [Minimal Usage Examples]
 ```tsx

@@ -189,7 +189,7 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
           <ArrowDown className="w-3.5 h-3.5" />
         )}
         {sorters.length > 1 && (
-          <span className="text-[10px] font-mono font-bold tabular-nums">{idx + 1}</span>
+          <span className="sk-text-xs font-mono font-bold tabular-nums">{idx + 1}</span>
         )}
       </span>
     );
@@ -264,16 +264,16 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
             <AlertCircle className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-900">
+            <p className="sk-text-sm font-semibold text-slate-900">
               {isAr ? "تعذر تحميل البيانات" : "Failed to load data"}
             </p>
-            <p className="text-xs text-rose-700 max-w-md mx-auto">{error}</p>
+            <p className="sk-text-xs text-rose-700 max-w-md mx-auto">{error}</p>
           </div>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="sk-touch-target inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
+              className="sk-touch-target inline-flex items-center gap-1.5 px-4 py-2 sk-text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
             >
               <RotateCw className="w-3.5 h-3.5" />
               <span>{isAr ? "إعادة المحاولة" : "Retry"}</span>
@@ -288,9 +288,9 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
               : "sk-table-scroll"
           }
         >
-          <table className="sk-table w-full text-sm border-collapse">
+          <table className="sk-table w-full sk-text-sm border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold">
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 sk-text-xs font-semibold">
                 {showExpandColumn && (
                   <th
                     className="w-10 text-center whitespace-nowrap"
@@ -388,7 +388,7 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
                   <td
                     colSpan={totalColSpan}
                     data-empty="true"
-                    className="py-10 text-center text-sm text-slate-500"
+                    className="py-10 text-center sk-text-sm text-slate-500"
                   >
                     {emptyMessage ?? (isAr ? "لا توجد بيانات مطابقة." : "No matching records.")}
                   </td>
@@ -481,7 +481,7 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
                               {collapsedColumns.map((hiddenCol) => (
                                 <div
                                   key={hiddenCol.key}
-                                  className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded border border-slate-200 bg-white text-xs min-w-0 max-w-full overflow-hidden"
+                                  className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded border border-slate-200 bg-white sk-text-xs min-w-0 max-w-full overflow-hidden"
                                 >
                                   <span className="font-semibold text-slate-500 shrink-0">
                                     {hiddenCol.header}
@@ -505,7 +505,7 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
       )}
 
       {footer && (
-        <div className="sk-table-footer border-t border-slate-200 bg-slate-50 text-xs text-slate-600">
+        <div className="sk-table-footer border-t border-slate-200 bg-slate-50 sk-text-xs text-slate-600">
           {footer}
         </div>
       )}

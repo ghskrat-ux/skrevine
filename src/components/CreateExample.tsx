@@ -58,10 +58,10 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">
+        <h1 className="sk-title-xl font-bold text-slate-900">
           {isAr ? "useForm (create) / useCreate — إنشاء سجل" : "useForm (create) — Create Record"}
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="sk-text-sm text-slate-600 mt-1">
           {isAr
             ? "يرسل البيانات عبر POST /api/posts، ويجلب قائمة التصنيفات عبر useSelect، ويحدث الجداول تلقائياً."
             : "Submits POST /api/posts, loads categories with useSelect, and invalidates cached lists automatically."}
@@ -72,7 +72,7 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
         resource="posts"
         action="create"
         fallback={
-          <div className="border border-amber-200 bg-amber-50 rounded-lg p-5 text-sm text-amber-900">
+          <div className="border border-amber-200 bg-amber-50 rounded-lg p-5 sk-text-sm text-amber-900">
             {isAr
               ? "دورك الحالي (viewer) لا يملك صلاحية إنشاء مقال. بدّل الدور إلى (admin) من قسم الصلاحيات لتجربة النموذج."
               : "Your current role (viewer) cannot create posts. Switch to admin in Access Control to test creation."}
@@ -84,7 +84,7 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
           className="border border-slate-200 rounded-lg bg-white p-6 space-y-4 max-w-2xl"
         >
           <div className="space-y-1.5">
-            <label htmlFor="create-title" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="create-title" className="block sk-text-xs font-semibold text-slate-700">
               {t("posts.fields.title")}
             </label>
             <input
@@ -94,12 +94,12 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={isAr ? "مثال: تجربة خطاف useForm في ريفاين" : "e.g. Trying useForm in Refine"}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+              className="w-full px-3 py-2 sk-text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="create-content" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="create-content" className="block sk-text-xs font-semibold text-slate-700">
               {t("posts.fields.content")}
             </label>
             <textarea
@@ -108,20 +108,20 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder={isAr ? "اكتب وصفاً مختصراً للمقال..." : "Write a short summary..."}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+              className="w-full px-3 py-2 sk-text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="create-category" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="create-category" className="block sk-text-xs font-semibold text-slate-700">
                 {t("posts.fields.category")}
               </label>
               <select
                 id="create-category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-2 sk-text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
               >
                 {categoryOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -132,14 +132,14 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="create-status" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="create-status" className="block sk-text-xs font-semibold text-slate-700">
                 {t("posts.fields.status")}
               </label>
               <select
                 id="create-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as Post["status"])}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-2 sk-text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
               >
                 <option value="published">{t("status.published")}</option>
                 <option value="draft">{t("status.draft")}</option>
@@ -148,7 +148,7 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="create-views" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="create-views" className="block sk-text-xs font-semibold text-slate-700">
                 {t("posts.fields.views")}
               </label>
               <input
@@ -157,7 +157,7 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
                 min={0}
                 value={views}
                 onChange={(e) => setViews(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-2 sk-text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
               />
             </div>
           </div>
@@ -166,7 +166,7 @@ export const CreateExample: React.FC<CreateExampleProps> = ({ onCreated }) => {
             <button
               type="submit"
               disabled={formLoading}
-              className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+              className="px-4 py-2 sk-text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
             >
               {formLoading
                 ? isAr

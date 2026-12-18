@@ -115,7 +115,7 @@ export const SkBulkActionsBar: React.FC<SkBulkActionsBarProps> = ({
   return (
     <div className="flex flex-col gap-1.5 max-w-full min-w-0">
       {selectedCount > 0 && (
-        <div className="flex flex-nowrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 dark:bg-sky-950/50 dark:border-sky-800 text-xs max-w-full min-w-0">
+        <div className="flex flex-nowrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 dark:bg-sky-950/50 dark:border-sky-800 sk-text-xs max-w-full min-w-0">
           <span className="font-semibold text-sky-900 dark:text-sky-100 tabular-nums whitespace-nowrap shrink-0">
             {isAr ? `تم تحديد ${selectedCount}` : `${selectedCount} selected`}
           </span>
@@ -216,7 +216,7 @@ export const SkBulkActionsBar: React.FC<SkBulkActionsBarProps> = ({
       )}
 
       {lastSummary && (
-        <div className="flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
+        <div className="flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 sk-text-xs text-slate-700">
           <span>
             {isAr
               ? `تم تطبيق ${lastSummary.appliedCount}، مرفوض ${lastSummary.rejected.length}`

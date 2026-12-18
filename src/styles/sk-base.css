@@ -7,13 +7,14 @@
    ========================================================================== */
 
 :root {
-  /* مقاييس الخطوط المرنة (Fluid Typography) */
-  --sk-text-xs: clamp(0.72rem, 0.7rem + 0.1vw, 0.78rem);
-  --sk-text-sm: clamp(0.8rem, 0.78rem + 0.15vw, 0.9rem);
-  --sk-text-base: clamp(0.9rem, 0.86rem + 0.2vw, 0.98rem);
-  --sk-text-lg: clamp(1rem, 0.94rem + 0.35vw, 1.2rem);
-  --sk-text-xl: clamp(1.15rem, 1.04rem + 0.65vw, 1.5rem);
-  --sk-text-2xl: clamp(1.35rem, 1.15rem + 1.1vw, 1.9rem);
+  /* مقاييس الخطوط المرنة مع عامل التكبير القابل للتحكم من المستخدم (Minimum 12.8px) */
+  --sk-font-scale: 1;
+  --sk-text-xs:   calc(clamp(0.8rem, 0.78rem + 0.1vw, 0.85rem) * var(--sk-font-scale));
+  --sk-text-sm:   calc(clamp(0.9rem, 0.86rem + 0.15vw, 0.95rem) * var(--sk-font-scale));
+  --sk-text-base: calc(clamp(1rem, 0.95rem + 0.2vw, 1.0625rem) * var(--sk-font-scale));
+  --sk-text-lg:   calc(clamp(1.1rem, 1.02rem + 0.35vw, 1.25rem) * var(--sk-font-scale));
+  --sk-text-xl:   calc(clamp(1.25rem, 1.12rem + 0.65vw, 1.55rem) * var(--sk-font-scale));
+  --sk-text-2xl:  calc(clamp(1.45rem, 1.2rem + 1.1vw, 1.95rem) * var(--sk-font-scale));
 
   /* مقاييس المسافات المرنة المصغرة (Minimal Fluid Spacing) */
   --sk-space-1: clamp(0.125rem, 0.1rem + 0.12vw, 0.25rem);
@@ -67,6 +68,10 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  .dark body {
+    line-height: 1.65;
+  }
+
   img,
   picture,
   video,
@@ -99,12 +104,34 @@
   max-width: 100%;
 }
 
-/* فئات الخطوط المرنة */
+/* فئات الخطوط المرنة المرتبطة بالمتغيرات */
+.sk-text-xs {
+  font-size: var(--sk-text-xs);
+  line-height: 1.45;
+}
+
+.sk-text-sm {
+  font-size: var(--sk-text-sm);
+  line-height: 1.5;
+}
+
+.sk-text-base {
+  font-size: var(--sk-text-base);
+  line-height: 1.55;
+}
+
+.sk-text-lg {
+  font-size: var(--sk-text-lg);
+  line-height: 1.4;
+}
+
+.sk-text-xl,
 .sk-title-xl {
   font-size: var(--sk-text-xl);
   line-height: 1.3;
 }
 
+.sk-text-2xl,
 .sk-title-2xl {
   font-size: var(--sk-text-2xl);
   line-height: 1.2;
@@ -112,6 +139,7 @@
 
 .sk-body-fluid {
   font-size: var(--sk-text-sm);
+  line-height: 1.5;
 }
 
 /* ==========================================================================
@@ -310,11 +338,21 @@
   border-inline-start: 1px solid #e2e8f0;
 }
 
+.sk-table {
+  font-size: var(--sk-text-sm);
+}
+
+.sk-table th {
+  font-size: var(--sk-text-sm);
+  font-weight: 600;
+}
+
 /* كثافة الصفوف (Density): مضغوط / عادي / مريح بحشوات مصغرة */
 .sk-table th,
 .sk-table td {
   padding-inline: clamp(0.35rem, 1cqi, 0.7rem);
   padding-block: clamp(0.35rem, 0.8cqi, 0.6rem);
+  overflow-wrap: anywhere;
 }
 
 .sk-table-container[data-density="compact"] .sk-table th,
@@ -395,7 +433,9 @@
     font-weight: 600;
     color: #64748b;
     text-align: start;
-    flex-shrink: 0;
+    flex-shrink: 1;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   /* الشريط السفلي الثابت للإجراءات على الحاويات الصغيرة */
@@ -491,6 +531,17 @@
   max-width: 100%;
 }
 
+.sk-toolbar-btn {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@container sk-table (max-width: 380px) {
+  .sk-toolbar {
+    flex-wrap: wrap;
+  }
+}
+
 .sk-toolbar-menu {
   background-color: #ffffff;
   color: #0f172a;
@@ -534,4 +585,128 @@
     min-width: 44px;
   }
 }
+
+/* ==========================================================================
+   التفاعل بملء الشاشة (Fullscreen Edit Form & Small-Screen Interactive Overlays)
+   ========================================================================== */
+
+.sk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(15, 23, 42, 0.45);
+  padding: 0.75rem;
+}
+
+.sk-modal-backdrop--fullscreen {
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.sk-modal-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: 90dvh;
+}
+
+.sk-modal-panel--fullscreen {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  margin: 0;
+  padding-top: var(--sk-safe-top);
+  padding-bottom: var(--sk-safe-bottom);
+  padding-inline-start: var(--sk-safe-inline-start);
+  padding-inline-end: var(--sk-safe-inline-end);
+}
+
+.sk-modal-panel--fullscreen .sk-modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  max-height: none;
+}
+
+.sk-mobile-menu-header {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  [role="dialog"],
+  .sk-modal-backdrop {
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+
+  [role="dialog"] > *,
+  .sk-modal-panel,
+  .sk-bottom-sheet {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 100dvh !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding-top: var(--sk-safe-top);
+    padding-bottom: var(--sk-safe-bottom);
+    padding-inline-start: var(--sk-safe-inline-start);
+    padding-inline-end: var(--sk-safe-inline-end);
+  }
+
+  [role="dialog"] .sk-modal-body,
+  .sk-modal-panel .sk-modal-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    max-height: none !important;
+  }
+
+  .sk-toolbar-menu,
+  .sk-popover-panel,
+  .sk-mobile-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    z-index: 9999 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: calc(0.75rem + var(--sk-safe-top)) calc(0.75rem + var(--sk-safe-inline-end)) calc(0.75rem + var(--sk-safe-bottom)) calc(0.75rem + var(--sk-safe-inline-start)) !important;
+    overflow-y: auto !important;
+  }
+
+  .sk-mobile-menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.625rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+  }
+}
+
 

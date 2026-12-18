@@ -37,10 +37,10 @@ export const ShowExample: React.FC<ShowExampleProps> = ({ selectedId, onChangeId
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="sk-title-xl font-bold text-slate-900">
             {isAr ? "useShow و useOne — عرض سجل واحد" : "useShow & useOne — Single Record"}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="sk-text-sm text-slate-600 mt-1">
             {isAr
               ? "يجلب useShow تفاصيل المقال المحدد عبر GET /api/posts/:id، ويجلب useOne التصنيف المرتبط به."
               : "useShow loads the selected post from GET /api/posts/:id while useOne resolves its category."}
@@ -48,14 +48,14 @@ export const ShowExample: React.FC<ShowExampleProps> = ({ selectedId, onChangeId
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <label htmlFor="show-post-select" className="text-xs font-medium text-slate-600 whitespace-nowrap">
+          <label htmlFor="show-post-select" className="sk-text-xs font-medium text-slate-600 whitespace-nowrap">
             {isAr ? "اختر مقالاً:" : "Select Post:"}
           </label>
           <select
             id="show-post-select"
             value={String(selectedId)}
             onChange={(e) => onChangeId(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500 max-w-xs"
+            className="px-3 py-2 sk-text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500 max-w-xs"
           >
             {(postsList.data ?? []).map((item) => (
               <option key={item.id} value={item.id}>
@@ -74,12 +74,12 @@ export const ShowExample: React.FC<ShowExampleProps> = ({ selectedId, onChangeId
             <div className="h-20 bg-slate-100 rounded w-full" />
           </div>
         ) : query.isError || !post ? (
-          <p className="text-sm text-rose-600">
+          <p className="sk-text-sm text-rose-600">
             {isAr ? "السجل غير موجود أو تم حذفه." : "Record not found or deleted."}
           </p>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 sk-text-xs text-slate-500 tabular-nums">
               <span className="font-mono text-slate-700">#{post.id}</span>
               <span aria-hidden="true">·</span>
               <span>
@@ -107,8 +107,8 @@ export const ShowExample: React.FC<ShowExampleProps> = ({ selectedId, onChangeId
               <span className="font-mono">{post.createdAt}</span>
             </div>
 
-            <h2 className="text-xl font-bold text-slate-900">{post.title}</h2>
-            <p className="text-sm text-slate-700 leading-relaxed max-w-3xl">{post.content}</p>
+            <h2 className="sk-title-xl font-bold text-slate-900">{post.title}</h2>
+            <p className="sk-text-sm text-slate-700 leading-relaxed max-w-3xl">{post.content}</p>
           </div>
         )}
       </div>

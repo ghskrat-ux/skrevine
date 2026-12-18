@@ -1,5 +1,6 @@
 /** Resolves toolbar action priority, container breakpoints, and Priority+ overflow calculation. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { skReadStoredFontScale, skSubscribeFontScale } from "../../ui/skUseFontScale";
 import type { SkActionPriority } from "../core/types";
 import type {
   SkComputeToolbarActionsInput,
@@ -55,18 +56,23 @@ function countActiveItems(actions: SkToolbarActionItem[]): number {
   return count;
 }
 
-function estimateActionWidth(action: SkToolbarActionItem, tier: SkToolbarTier): number {
+function estimateActionWidth(
+  action: SkToolbarActionItem,
+  tier: SkToolbarTier,
+  fontScale = 1
+): number {
+  const factor = fontScale > 1 ? fontScale : 1;
   if (typeof action.estimatedWidth === "number" && action.estimatedWidth > 0) {
     if (tier === "medium" && action.priority === "secondary") {
-      return Math.min(action.estimatedWidth, 64);
+      return Math.round(Math.min(action.estimatedWidth, 64) * factor);
     }
-    return action.estimatedWidth;
+    return Math.round(action.estimatedWidth * factor);
   }
   if (tier === "medium" && action.priority === "secondary") {
-    return action.items ? 72 : 48;
+    return Math.round((action.items ? 72 : 48) * factor);
   }
-  const labelWidth = Math.min(180, Math.max(48, action.label.length * 8 + 44));
-  return action.items ? labelWidth + 16 : labelWidth;
+  const labelWidth = Math.min(220, Math.max(48, action.label.length * 8 * factor + 44));
+  return Math.round(action.items ? labelWidth + 16 : labelWidth);
 }
 
 export function skComputeToolbarActions({
@@ -113,9 +119,12 @@ export function skComputeToolbarActions({
     };
   }
 
+  const fontScale = skReadStoredFontScale();
   const hasExplicitBudget = containerWidth > 0;
   const reserve =
-    forcedOverflowItems.length > 0 || secondaryItems.length > 0 ? MORE_BUTTON_RESERVE_PX : 0;
+    forcedOverflowItems.length > 0 || secondaryItems.length > 0
+      ? Math.round(MORE_BUTTON_RESERVE_PX * (fontScale > 1 ? fontScale : 1))
+      : 0;
   const budget = hasExplicitBudget ? Math.max(0, containerWidth - reserve - 16) : Number.POSITIVE_INFINITY;
 
   let usedWidth = 0;
@@ -130,7 +139,7 @@ export function skComputeToolbarActions({
       overflowFromPrimary.push(item);
       continue;
     }
-    const itemWidth = measuredWidths?.[item.id] ?? estimateActionWidth(item, tier);
+    const itemWidth = measuredWidths?.[item.id] ?? estimateActionWidth(item, tier, fontScale);
     usedWidth += (visiblePrimary.length > 0 ? ACTION_GAP_PX : 0) + itemWidth;
     visiblePrimary.push(item);
   }
@@ -143,7 +152,7 @@ export function skComputeToolbarActions({
     const withinMax =
       typeof maxVisible !== "number" ||
       visiblePrimary.length + visibleSecondary.length < maxVisible;
-    const itemWidth = measuredWidths?.[item.id] ?? estimateActionWidth(item, tier);
+    const itemWidth = measuredWidths?.[item.id] ?? estimateActionWidth(item, tier, fontScale);
     const nextWidth =
       usedWidth + (visiblePrimary.length + visibleSecondary.length > 0 ? ACTION_GAP_PX : 0) + itemWidth;
 
@@ -181,7 +190,14 @@ export function skUseToolbarActions({
   actionPriorities,
 }: SkUseToolbarActionsOptions): SkComputeToolbarActionsResult {
   const [observedWidth, setObservedWidth] = useState<number>(externalWidth ?? 0);
+  const [fontScale, setFontScale] = useState<number>(() => skReadStoredFontScale());
   const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return skSubscribeFontScale((next) => {
+      setFontScale((prev) => (prev === next ? prev : next));
+    });
+  }, []);
 
   useEffect(() => {
     if (typeof externalWidth === "number" && externalWidth > 0) {
@@ -242,6 +258,6 @@ export function skUseToolbarActions({
         maxVisible,
         actionPriorities: stablePriorities,
       }),
-    [actions, effectiveWidth, maxVisible, overflow, stablePriorities]
+    [actions, effectiveWidth, fontScale, maxVisible, overflow, stablePriorities]
   );
 }

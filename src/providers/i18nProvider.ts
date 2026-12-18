@@ -118,6 +118,12 @@ const dictionaries: Record<"ar" | "en", Record<string, string>> = {
     "sk.toolbar.disabledEmptySelection": "حدد صفاً واحداً على الأقل",
     "sk.toolbar.rowActionsLabel": "إجراءات الصف",
     "sk.toolbar.applyFilters": "تم",
+    "sk.fontScale.label": "حجم الخط",
+    "sk.fontScale.small": "صغير",
+    "sk.fontScale.normal": "عادي",
+    "sk.fontScale.large": "كبير",
+    "sk.fontScale.xlarge": "كبير جداً",
+    "sk.fontScale.close": "إغلاق",
   },
   en: {
     "app.title": "Refine Lab",
@@ -236,6 +242,12 @@ const dictionaries: Record<"ar" | "en", Record<string, string>> = {
     "sk.toolbar.disabledEmptySelection": "Select at least one row",
     "sk.toolbar.rowActionsLabel": "Row actions",
     "sk.toolbar.applyFilters": "Done",
+    "sk.fontScale.label": "Font Size",
+    "sk.fontScale.small": "Small",
+    "sk.fontScale.normal": "Normal",
+    "sk.fontScale.large": "Large",
+    "sk.fontScale.xlarge": "Extra Large",
+    "sk.fontScale.close": "Close",
   },
 };
 

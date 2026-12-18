@@ -72,10 +72,10 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="sk-title-xl font-bold text-slate-900">
             {isAr ? "useForm (edit) / useUpdate — تعديل سجل" : "useForm (edit) — Update Record"}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="sk-text-sm text-slate-600 mt-1">
             {isAr
               ? "يجلب السجل الحالي أولاً عبر GET /api/posts/:id ثم يرسل التعديلات عبر PATCH /api/posts/:id."
               : "Loads the existing record via GET /api/posts/:id and persists edits via PATCH /api/posts/:id."}
@@ -83,14 +83,14 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <label htmlFor="edit-post-select" className="text-xs font-medium text-slate-600 whitespace-nowrap">
+          <label htmlFor="edit-post-select" className="sk-text-xs font-medium text-slate-600 whitespace-nowrap">
             {isAr ? "المقال المراد تعديله:" : "Post to edit:"}
           </label>
           <select
             id="edit-post-select"
             value={String(selectedId)}
             onChange={(e) => onChangeId(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500 max-w-xs"
+            className="px-3 py-2 sk-text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500 max-w-xs"
           >
             {(postsList.data ?? []).map((item) => (
               <option key={item.id} value={item.id}>
@@ -106,7 +106,7 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
         action="edit"
         params={{ id: selectedId }}
         fallback={
-          <div className="border border-amber-200 bg-amber-50 rounded-lg p-5 text-sm text-amber-900">
+          <div className="border border-amber-200 bg-amber-50 rounded-lg p-5 sk-text-sm text-amber-900">
             {isAr
               ? "دورك الحالي (viewer) لا يملك صلاحية التعديل. بدّل الدور إلى (admin) لتجربة التعديل."
               : "Your current role (viewer) cannot edit posts. Switch to admin to test updates."}
@@ -126,7 +126,7 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
           ) : (
             <>
               <div className="space-y-1.5">
-                <label htmlFor="edit-title" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="edit-title" className="block sk-text-xs font-semibold text-slate-700">
                   {t("posts.fields.title")}
                 </label>
                 <input
@@ -135,12 +135,12 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 sk-text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="edit-content" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="edit-content" className="block sk-text-xs font-semibold text-slate-700">
                   {t("posts.fields.content")}
                 </label>
                 <textarea
@@ -148,20 +148,20 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
                   rows={3}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 sk-text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="edit-category" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="edit-category" className="block sk-text-xs font-semibold text-slate-700">
                     {t("posts.fields.category")}
                   </label>
                   <select
                     id="edit-category"
                     value={categoryId}
                     onChange={(e) => setCategoryId(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 sk-text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
                   >
                     {categoryOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -172,14 +172,14 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="edit-status" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="edit-status" className="block sk-text-xs font-semibold text-slate-700">
                     {t("posts.fields.status")}
                   </label>
                   <select
                     id="edit-status"
                     value={status}
                     onChange={(e) => setStatus(e.target.value as Post["status"])}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 sk-text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
                   >
                     <option value="published">{t("status.published")}</option>
                     <option value="draft">{t("status.draft")}</option>
@@ -188,7 +188,7 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="edit-views" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="edit-views" className="block sk-text-xs font-semibold text-slate-700">
                     {t("posts.fields.views")}
                   </label>
                   <input
@@ -197,7 +197,7 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
                     min={0}
                     value={views}
                     onChange={(e) => setViews(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 sk-text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
                   />
                 </div>
               </div>
@@ -206,7 +206,7 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
                 <button
                   type="submit"
                   disabled={formLoading}
-                  className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+                  className="px-4 py-2 sk-text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
                 >
                   {formLoading
                     ? isAr

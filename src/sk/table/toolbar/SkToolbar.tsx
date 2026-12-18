@@ -84,12 +84,12 @@ export const SkToolbar: React.FC<SkToolbarProps> = ({
         aria-label={action.label}
         title={action.disabled ? action.disabledReason ?? action.label : action.label}
         onClick={action.onSelect}
-        className={`sk-touch-target sk-focus-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors ${toneClass}`}
+        className={`sk-touch-target sk-focus-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 sk-text-xs font-medium rounded-lg border whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors ${toneClass}`}
       >
         {action.icon && <span className="shrink-0">{action.icon}</span>}
         {!compactIconsOnly && <span>{action.label}</span>}
         {typeof action.activeCount === "number" && action.activeCount > 0 && (
-          <span className="inline-flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-sky-700 text-white text-[10px] font-bold tabular-nums">
+          <span className="inline-flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-sky-700 text-white sk-text-xs font-bold tabular-nums">
             {action.activeCount}
           </span>
         )}

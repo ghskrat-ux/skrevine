@@ -61,10 +61,10 @@ export const AccessExample: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="sk-title-xl font-bold text-slate-900">
             {isAr ? "CanAccess و useCan — التحكم في الصلاحيات" : "CanAccess & useCan — Access Control"}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="sk-text-sm text-slate-600 mt-1">
             {isAr
               ? "بدّل بين دور Admin و Viewer لمشاهدة استجابة مكون <CanAccess> وخطاف useCan فوراً في كامل التطبيق."
               : "Switch between Admin and Viewer roles to watch <CanAccess> and useCan respond across the app."}
@@ -76,7 +76,7 @@ export const AccessExample: React.FC = () => {
             type="button"
             disabled={isPending}
             onClick={() => switchRole("admin")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
               currentRole === "admin"
                 ? "bg-white text-slate-900 shadow-sm"
                 : "text-slate-600 hover:text-slate-900"
@@ -88,7 +88,7 @@ export const AccessExample: React.FC = () => {
             type="button"
             disabled={isPending}
             onClick={() => switchRole("viewer")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 sk-text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
               currentRole === "viewer"
                 ? "bg-white text-slate-900 shadow-sm"
                 : "text-slate-600 hover:text-slate-900"
@@ -107,13 +107,13 @@ export const AccessExample: React.FC = () => {
           return (
             <div key={row.action} className="px-4 py-3 flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-slate-900">{row.label}</p>
+                <p className="sk-text-sm font-medium text-slate-900">{row.label}</p>
                 {!allowed && reason && (
-                  <p className="text-xs text-slate-500 mt-0.5">{reason}</p>
+                  <p className="sk-text-xs text-slate-500 mt-0.5">{reason}</p>
                 )}
               </div>
               <span
-                className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 sk-text-xs font-medium whitespace-nowrap ${
                   allowed ? "text-emerald-700" : "text-rose-700"
                 }`}
               >
@@ -127,7 +127,7 @@ export const AccessExample: React.FC = () => {
 
       {/* Live <CanAccess> Component Preview */}
       <div className="border border-slate-200 rounded-lg bg-white p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-slate-900">
+        <h2 className="sk-text-sm font-semibold text-slate-900">
           {isAr ? "تجربة مكون <CanAccess> المباشرة" : "Live <CanAccess> Component Preview"}
         </h2>
         <CanAccess
@@ -135,7 +135,7 @@ export const AccessExample: React.FC = () => {
           action="delete"
           params={{ role: currentRole }}
           fallback={
-            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+            <p className="sk-text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
               {isAr
                 ? "محتوى fallback: تم إخفاء زر الحذف الحساس لأن دورك الحالي هو Viewer."
                 : "Fallback rendered: Sensitive delete button is hidden for Viewer role."}
@@ -143,7 +143,7 @@ export const AccessExample: React.FC = () => {
           }
         >
           <div className="flex items-center justify-between gap-4 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
-            <span className="text-sm text-emerald-900">
+            <span className="sk-text-sm text-emerald-900">
               {isAr
                 ? "تم تمرير الصلاحية! يظهر هذا العنصر فقط لدور Admin."
                 : "Access granted! This protected element renders only for Admin."}

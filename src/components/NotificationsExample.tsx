@@ -13,10 +13,10 @@ export const NotificationsExample: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">
+        <h1 className="sk-title-xl font-bold text-slate-900">
           {isAr ? "notificationProvider & useNotification — الإشعارات" : "notificationProvider — Alerts"}
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="sk-text-sm text-slate-600 mt-1">
           {isAr
             ? "يربط بين عمليات Refine وواجهة التنبيهات. يظهر تلقائياً عند الإنشاء أو التعديل أو الحذف، أو يدوياً عبر useNotification."
             : "Connects Refine mutations to your toast UI automatically, or manually via useNotification."}
@@ -25,7 +25,7 @@ export const NotificationsExample: React.FC = () => {
 
       <div className="border border-slate-200 rounded-lg bg-white p-5 space-y-4 max-w-2xl">
         <div className="space-y-1.5">
-          <label htmlFor="notif-msg" className="block text-xs font-semibold text-slate-700">
+          <label htmlFor="notif-msg" className="block sk-text-xs font-semibold text-slate-700">
             {isAr ? "نص الإشعار التجريبي" : "Notification Message"}
           </label>
           <input
@@ -33,7 +33,7 @@ export const NotificationsExample: React.FC = () => {
             type="text"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
+            className="w-full px-3 py-2 sk-text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-sky-500"
           />
         </div>
 
@@ -47,7 +47,7 @@ export const NotificationsExample: React.FC = () => {
                 description: isAr ? "إشعار نجاح من نوع success" : "Success notification example",
               })
             }
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 sk-text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg whitespace-nowrap"
           >
             <Bell className="w-3.5 h-3.5" />
             <span>{isAr ? "إرسال إشعار نجاح" : "Trigger Success"}</span>
@@ -62,7 +62,7 @@ export const NotificationsExample: React.FC = () => {
                 description: isAr ? "إشعار خطأ من نوع error" : "Error notification example",
               })
             }
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 sk-text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap"
           >
             <Bell className="w-3.5 h-3.5" />
             <span>{isAr ? "إرسال إشعار خطأ" : "Trigger Error"}</span>
@@ -77,7 +77,7 @@ export const NotificationsExample: React.FC = () => {
                 description: "Refine notificationProvider",
               })
             }
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 sk-text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
           >
             <Bell className="w-3.5 h-3.5" />
             <span>{isAr ? "إشعار معلوماتي" : "Trigger Info"}</span>

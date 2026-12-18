@@ -40,7 +40,7 @@ export const SkExportButtons: React.FC<SkExportButtonsProps> = ({
           type="button"
           disabled={disabled || isExporting || retryAfterSeconds > 0}
           onClick={() => onStartExport(fmt)}
-          className="sk-touch-target inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
+          className="sk-touch-target inline-flex items-center gap-1.5 px-2.5 py-1.5 sk-text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
         >
           <Download className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
           <span className="uppercase">{fmt}</span>
@@ -48,7 +48,7 @@ export const SkExportButtons: React.FC<SkExportButtonsProps> = ({
       ))}
 
       {isExporting && (
-        <div className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] bg-sky-50 border border-sky-200 rounded-md text-sky-900">
+        <div className="inline-flex items-center gap-1.5 px-2 py-1 sk-text-xs bg-sky-50 border border-sky-200 rounded-md text-sky-900">
           <span className="tabular-nums">
             {isAr ? `جارٍ التصدير (${exportedRows}/${maxRows})` : `Exporting (${exportedRows}/${maxRows})`}
           </span>
@@ -64,13 +64,13 @@ export const SkExportButtons: React.FC<SkExportButtonsProps> = ({
       )}
 
       {retryAfterSeconds > 0 && (
-        <span className="text-[11px] text-amber-700 font-medium tabular-nums">
+        <span className="sk-text-xs text-amber-700 font-medium tabular-nums">
           {isAr ? `انتظر ${retryAfterSeconds}ث` : `Retry in ${retryAfterSeconds}s`}
         </span>
       )}
 
       {error && !isExporting && (
-        <span className="text-[11px] text-rose-700">{error}</span>
+        <span className="sk-text-xs text-rose-700">{error}</span>
       )}
     </div>
   );

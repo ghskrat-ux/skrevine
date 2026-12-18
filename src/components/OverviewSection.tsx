@@ -173,10 +173,10 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({ onSelectElemen
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
         <div className="space-y-2 max-w-2xl">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="sk-title-2xl font-bold text-slate-900 tracking-tight">
             {isAr ? "كيف يعمل إطار العمل Refine؟" : "How Refine Works"}
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+          <p className="sk-text-base text-slate-600 leading-relaxed">
             {isAr
               ? "Refine إطار عمل headless لـ React يربط واجهتك بأي خادم REST عبر مزودات (Providers) وخطافات (Hooks) جاهزة. كل مثال هنا يتصل فعلياً بخادم Express بسيط."
               : "Refine is a headless React framework that connects your UI to any REST server using clean Providers and Hooks. Every example below runs against a live Express server."}
@@ -186,7 +186,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({ onSelectElemen
           type="button"
           onClick={handleResetData}
           disabled={resetting}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 sk-text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
         >
           <RotateCcw className="w-4 h-4" />
           <span>{isAr ? "استعادة بيانات الخادم" : "Reset Server Data"}</span>
@@ -195,7 +195,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({ onSelectElemen
 
       {/* 1. Architecture Blueprint */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="sk-text-base font-semibold text-slate-900">
           {isAr ? "01. البنية الأساسية لمكون <Refine />" : "01. Core <Refine /> Architecture"}
         </h2>
         <CodeNote
@@ -220,10 +220,10 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({ onSelectElemen
       {/* 2. Interactive Elements Directory */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="sk-text-base font-semibold text-slate-900">
             {isAr ? "02. عناصر الإطار التفاعلية (اختر عنصراً لتجربته)" : "02. Interactive Framework Elements"}
           </h2>
-          <span className="text-xs text-slate-500 tabular-nums">
+          <span className="sk-text-xs text-slate-500 tabular-nums">
             {isAr ? `${ELEMENT_CARDS.length} عناصر` : `${ELEMENT_CARDS.length} elements`}
           </span>
         </div>
@@ -238,15 +238,15 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({ onSelectElemen
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span dir="ltr" className="text-xs font-mono font-semibold text-sky-700">
+                  <span dir="ltr" className="sk-text-xs font-mono font-semibold text-sky-700">
                     {card.name}
                   </span>
                   <ArrowIcon className="w-4 h-4 text-slate-400 group-hover:text-sky-600 transition-colors shrink-0" />
                 </div>
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="sk-text-sm font-semibold text-slate-900">
                   {isAr ? card.arTitle : card.enTitle}
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="sk-text-xs text-slate-600 leading-relaxed">
                   {isAr ? card.arDesc : card.enDesc}
                 </p>
               </div>
@@ -257,12 +257,12 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({ onSelectElemen
 
       {/* 3. Recent Real HTTP Requests to Express */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="sk-text-base font-semibold text-slate-900">
           {isAr ? "03. آخر طلبات HTTP التي أرسلها Refine للخادم" : "03. Recent HTTP Requests Sent to Express"}
         </h2>
         <div className="border border-slate-200 rounded-lg bg-white overflow-hidden">
           {traces.length === 0 ? (
-            <div className="p-6 text-center text-sm text-slate-500">
+            <div className="p-6 text-center sk-text-sm text-slate-500">
               {isAr
                 ? "افتح أي مثال مثل useTable أو useCreate لمشاهدة الطلبات الفعلية المرسلة إلى خادم Express."
                 : "Open any element example like useTable or useCreate to inspect live requests sent to Express."}
@@ -273,7 +273,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({ onSelectElemen
                 <div
                   key={t.id}
                   dir="ltr"
-                  className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono"
+                  className="px-4 py-2.5 flex items-center justify-between gap-4 sk-text-xs font-mono"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-semibold text-slate-900 w-14 shrink-0">{t.method}</span>
