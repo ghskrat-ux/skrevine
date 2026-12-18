@@ -55,31 +55,17 @@ export const SkSearchInput: React.FC<SkSearchInputProps> = ({
   }
 
   if (compact && expanded) {
-    const fullscreenOverlay = (
+    const compactBarOverlay = (
       <div
         role="dialog"
-        aria-modal="true"
+        aria-modal="false"
         aria-label={isAr ? "بحث عام في الجدول" : "Global table search"}
-        className="sk-modal-backdrop sk-modal-backdrop--fullscreen"
+        className="sk-modal-backdrop sk-modal-backdrop--fullscreen sk-search-overlay"
       >
-        <div className="sk-modal-panel sk-modal-panel--fullscreen bg-white dark:bg-slate-900">
-          <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
-            <span className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
-              {isAr ? "بحث في الجدول" : "Search Table"}
-            </span>
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              aria-label={isAr ? "إغلاق البحث" : "Close search"}
-              className="sk-touch-target sk-focus-ring p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="sk-modal-body flex-1 p-4 space-y-4">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+        <div className="sk-modal-panel sk-modal-panel--fullscreen sk-search-overlay__panel">
+          <div className="sk-search-overlay__row">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
@@ -92,47 +78,37 @@ export const SkSearchInput: React.FC<SkSearchInputProps> = ({
                     setExpanded(false);
                   }
                 }}
-                placeholder={isAr ? "اكتب كلمات البحث هنا..." : "Type search keywords..."}
+                placeholder={isAr ? "بحث في الجدول..." : "Search table..."}
                 aria-label={isAr ? "بحث عام في الجدول" : "Global table search"}
-                className="sk-focus-ring w-full ps-9 pe-9 py-2.5 sk-text-base bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500"
+                className="sk-focus-ring w-full ps-8 pe-8 py-1.5 sk-text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500"
               />
               {value && (
                 <button
                   type="button"
                   onClick={onClear}
                   aria-label={isAr ? "مسح البحث" : "Clear search"}
-                  className="sk-inline-btn sk-focus-ring p-1 absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                  className="sk-inline-btn sk-focus-ring p-1 absolute top-1/2 -translate-y-1/2 end-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
-          </div>
 
-          <div className="shrink-0 p-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-end gap-2">
-            {value && (
-              <button
-                type="button"
-                onClick={onClear}
-                className="sk-touch-target sk-focus-ring px-4 py-2 rounded-lg border border-slate-300 bg-white sk-text-xs font-medium text-slate-700"
-              >
-                {isAr ? "مسح" : "Clear"}
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              className="sk-touch-target sk-focus-ring flex-1 sm:flex-none px-5 py-2 rounded-lg bg-sky-600 text-white sk-text-xs font-semibold hover:bg-sky-700"
+              aria-label={isAr ? "إغلاق البحث" : "Close search"}
+              className="sk-focus-ring shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
             >
-              {isAr ? "عرض النتائج" : "Show Results"}
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
       </div>
     );
     return typeof document !== "undefined" && document.body
-      ? createPortal(fullscreenOverlay, document.body)
-      : fullscreenOverlay;
+      ? createPortal(compactBarOverlay, document.body)
+      : compactBarOverlay;
   }
 
   return (

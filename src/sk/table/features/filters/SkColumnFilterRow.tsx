@@ -268,6 +268,7 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
   hideTrigger = false,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [selectedField, setSelectedField] = useState<string>("");
   const open = controlledOpen ?? internalOpen;
   const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     const resolved = typeof next === "function" ? next(open) : next;
@@ -288,25 +289,67 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
   const filterableColumns = columns.filter((col) => skFilters.hasColumnFilter(col.key));
   if (filterableColumns.length === 0) return null;
 
-  const filterInputsGrid = (
-    <div className="grid grid-cols-1 gap-3">
-      {filterableColumns.map((col) => {
-        const config = skFilters.getColumnConfig(col.key);
-        if (!config) return null;
-        return (
-          <div key={col.key} className="w-full space-y-1">
-            <label className="block sk-text-xs font-semibold text-slate-700 dark:text-slate-200">
-              {col.label ?? col.key}
-            </label>
-            <SkColumnFilterInput
-              field={col.key}
-              config={config}
-              skFilters={skFilters}
-              isAr={isAr}
-            />
-          </div>
-        );
-      })}
+  const activeColumn =
+    filterableColumns.find((col) => col.key === selectedField) ?? filterableColumns[0];
+  const activeConfig = activeColumn ? skFilters.getColumnConfig(activeColumn.key) : undefined;
+
+  const singleRowFilterBar = (
+    <div className="sk-filter-overlay__row">
+      <select
+        value={activeColumn?.key ?? ""}
+        onChange={(e) => setSelectedField(e.target.value)}
+        aria-label={isAr ? "اختيار العمود للتصفية" : "Select column to filter"}
+        className="sk-focus-ring shrink-0 w-[38%] max-w-[160px] px-2 py-1.5 sk-text-xs font-medium bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500"
+      >
+        {filterableColumns.map((col) => {
+          const state = skFilters.getColumnState(col.key);
+          const hasVal =
+            state !== undefined &&
+            state.value !== "" &&
+            state.value !== undefined &&
+            (!Array.isArray(state.value) || state.value.some((v) => String(v ?? "").trim() !== ""));
+          const colLabel = col.label ?? col.key;
+          return (
+            <option key={col.key} value={col.key}>
+              {hasVal ? `● ${colLabel}` : colLabel}
+            </option>
+          );
+        })}
+      </select>
+
+      <div className="flex-1 min-w-0">
+        {activeColumn && activeConfig && (
+          <SkColumnFilterInput
+            field={activeColumn.key}
+            config={activeConfig}
+            skFilters={skFilters}
+            isAr={isAr}
+          />
+        )}
+      </div>
+
+      {skFilters.activeCount > 0 && (
+        <button
+          type="button"
+          onClick={() => skFilters.clearAllFilters()}
+          aria-label={isAr ? "مسح كل الفلاتر" : "Clear all filters"}
+          title={isAr ? "مسح كل الفلاتر" : "Clear all filters"}
+          className="sk-focus-ring shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+        </button>
+      )}
+
+      {bottomSheet && (
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label={isAr ? "إغلاق التصفية" : "Close filters"}
+          className="sk-focus-ring shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
     </div>
   );
 
@@ -314,56 +357,11 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
     bottomSheet && open ? (
       <div
         role="dialog"
-        aria-modal="true"
+        aria-modal="false"
         aria-label={isAr ? "تصفية السجلات" : "Filter records"}
-        className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/50"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setOpen(false);
-        }}
+        className="sk-filter-overlay"
       >
-        <div className="sk-bottom-sheet bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 rounded-t-2xl shadow-2xl max-h-[82dvh] flex flex-col w-full">
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-700">
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-sky-600" />
-              <span className="sk-text-sm font-bold text-slate-900 dark:text-slate-100">
-                {isAr ? "تصفية" : "Filters"}
-                {skFilters.activeCount > 0 ? ` (${skFilters.activeCount})` : ""}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {skFilters.activeCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => skFilters.clearAllFilters()}
-                  className="sk-inline-btn sk-focus-ring inline-flex items-center gap-1 px-2 py-1 sk-text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{isAr ? "مسح الكل" : "Clear all"}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label={isAr ? "إغلاق" : "Close"}
-                className="sk-touch-target sk-focus-ring inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="sk-modal-body overflow-y-auto px-4 py-3 flex-1">{filterInputsGrid}</div>
-
-          <div className="shrink-0 px-4 pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="sk-touch-target sk-focus-ring w-full sm:w-auto px-4 py-2 rounded-lg bg-sky-600 text-white sk-text-xs font-semibold hover:bg-sky-700"
-            >
-              {isAr ? "تم" : "Done"}
-            </button>
-          </div>
-        </div>
+        <div className="sk-bottom-sheet sk-filter-overlay__panel">{singleRowFilterBar}</div>
       </div>
     ) : null;
 
@@ -409,7 +407,7 @@ export const SkCompactFilterPanel: React.FC<SkCompactFilterPanelProps> = ({
       )}
 
       {!bottomSheet && open && (
-        <div className="pt-2 border-t border-slate-200">{filterInputsGrid}</div>
+        <div className="pt-2 border-t border-slate-200">{singleRowFilterBar}</div>
       )}
 
       {sheetPortal &&
