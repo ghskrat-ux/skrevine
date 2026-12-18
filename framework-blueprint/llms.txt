@@ -1,12 +1,12 @@
-# llms.txt — ......ملخص سريع للذكاء الاصطناعي
-# خريطة موحدة لبنية src/sk/table/ وعقد api-contract.yaml v0.8.0.
+# llms.txt — Quick AI Summary
+# Unified map of the src/sk/table/ structure and the api-contract.yaml v0.8.0 contract.
 
 [Framework Name]
-- الوصف: طبقة مشتقة (`sk`) فوق `@refinedev/core` + React 19 + TypeScript + Tailwind CSS v4، متوافقة مع `api-contract.yaml v0.8.0` وقابلة للتشغيل على الويب والموبايل (Capacitor Android/iOS).
+- Description: A derived layer (`sk`) on top of `@refinedev/core` + React 19 + TypeScript + Tailwind CSS v4. It is compatible with `api-contract.yaml v0.8.0` and runs on web and mobile (Capacitor Android/iOS).
 
 [Entry Points]
-- التصدير العام الوحيد لطبقة الجداول: `src/sk/table/index.ts` (مع إعادة تصدير من `src/sk/index.ts`).
-- طبقة المنصة الموحدة (الويب والموبايل): `src/platform/index.ts`
+- The only public export of the table layer: `src/sk/table/index.ts` (re-exported from `src/sk/index.ts`).
+- Unified platform layer (web and mobile): `src/platform/index.ts`
 
 [Folder Structure in src/sk/table/]
 - `core/`: `SkDataTable.tsx`, `skUseTable.ts`, `types.ts`
@@ -17,14 +17,14 @@
   - `skQueryBuilder.ts`: `skBuildQueryParams`, `skMapOperatorToContract`, `skExtractQFromFilters`
   - `skQueryValidator.ts`: `skValidateQuery`, `skGetAllowedContractOperatorsForField`
   - `skBatch.ts`: `skGenerateUuidV7`, `skSanitizeWriteRecord`, `skBuildBatch`, `skRunBatch`
-  - `skDataProvider.ts`: `skCreateDataProvider` (Refine DataProvider over v0.8.0 contract)
+  - `skDataProvider.ts`: `skCreateDataProvider` (Refine DataProvider over the v0.8.0 contract)
   - `skAccessControlProvider.ts`: `skCreateAccessControlProvider` (Refine AccessControlProvider over EffectiveAccess)
 - `access/`:
   - `skUseAccess.ts`: fetches `GET /auth/me`, stores `{ permissions, deny, scope }` in memory only (no tokens)
-  - `skCan.ts`: `skCan(access, perm)` supports `"*"` and `"resource.*"`, deny always wins
+  - `skCan.ts`: `skCan(access, perm)` supports `"*"` and `"resource.*"`; deny always wins
   - `skPermissionMap.ts`: `skResolvePermissionName` (default `${resource}.${op}`)
-  - `skResolveFeatures.ts`: `skResolveFeatures` intersects requested features ∩ permissions ∩ field capabilities, returns per-feature `{ enabled, reason }`
-- `features/` (each folder has standalone hook returning `{ state, actions, enabled }` + UI component):
+  - `skResolveFeatures.ts`: `skResolveFeatures` intersects requested features ∩ permissions ∩ field capabilities and returns per-feature `{ enabled, reason }`
+- `features/` (each folder has a standalone hook returning `{ state, actions, enabled }` plus a UI component):
   - `sorting/`: `skUseSorting`
   - `filters/`: `skUseFilters`, `SkColumnFilterRow`, `SkCompactFilterPanel`, `SkFilterChips`, `skFilterSchemaFromResourceDefinition`
   - `search/`: `skUseSearch`, `SkSearchInput`
@@ -38,10 +38,11 @@
   - `rowActions/`: `skUseRowActions`, `SkRowActionsMenu`, `SkRowEditModal`
   - `bulk/`: `skUseBulkActions`, `SkBulkActionsBar`
   - `create/`: `skUseCreateRecord`, `SkCreateButton`, `SkCreateModal`
+- `__tests__/`: unit tests (or colocated `*.test.ts` files next to the source).
 
 [Standalone Hook Example]
 ```tsx
-import { skUseSorting } from "./sk";
+import { skUseSorting } from "@/sk";
 
 const sorting = skUseSorting({
   enabled: true,
@@ -55,7 +56,26 @@ const sorting = skUseSorting({
 
 [Contract v0.8.0 Rules]
 - Envelope: `{ ok: true, data, meta }` or `{ ok: false, error: { code, message, details, retry_after }, meta }`.
-- Pagination: cursor `per_page` & `after` (`meta.next` / `meta.prev`), optional `?include_total=true`.
-- Filters & Sort: `filter[field][op]=value` with `eq, ne, gt, gte, lt, lte, in, like` only (`contains` -> `like`, `between` -> `gte`+`lte`; `startswith/endswith/or/and/null` rejected); `sort=field,-other`; `q=...`.
-- Mutations: `POST /batch` (and `?atomic=true`) chunked <= 100 ops with UUIDv7 IDs and `OpResult` (`applied | ignored | rejected | rolled_back`).
-- Always `mutationMode: "pessimistic"`. Never modify `node_modules`. Prefix all new symbols with `sk` / `Sk`.
+- Pagination: cursor-based with `per_page` and `after` (`meta.next` / `meta.prev`), optional `?include_total=true`.
+- Filters & Sort: `filter[field][op]=value` with only `eq, ne, gt, gte, lt, lte, in, like` (`contains` -> `like`, `between` -> `gte` + `lte`; `startswith/endswith/or/and/null` are rejected); `sort=field,-other`; `q=...`.
+- Mutations: `POST /batch` (and `?atomic=true`), chunked to <= 100 ops, with UUIDv7 IDs and `OpResult` (`applied | ignored | rejected | rolled_back`).
+- Always use `mutationMode: "pessimistic"`. Never modify `node_modules`. Prefix all new symbols with `sk` / `Sk`.
+
+[Dependency Rules]
+- `core/` may import from `contract/`, `access/`, `features/`, and `ui/` only through each folder's `index.ts`.
+- `features/*` may import from `contract/`, `access/`, and `core/types`; a feature must never import from another feature.
+- `contract/` and `access/` must never import from `features/`, `ui/`, or `core/` (no circular dependencies).
+- Shared types go in `table/types/`; do not duplicate them inside feature folders.
+- Always import from a folder's `index.ts`, never from its internal files.
+
+[Naming Conventions]
+- Hooks: `skUse*`. Components: `Sk*` (PascalCase). Functions and constants: `sk*` (camelCase).
+- One responsibility per file; the file name equals the main export name.
+- Group tightly related helpers in one file; split into a subfolder with its own `index.ts` once a file exceeds ~200 lines or ~4 exports.
+
+[How to Add a New Feature]
+1. Create `features/<name>/` containing `skUse<Name>.ts`, `Sk<Name>.tsx` (if UI is needed), and `index.ts`.
+2. The hook must accept `{ enabled, ... }` and return `{ state, actions, enabled }`.
+3. Register the feature in `skResolveFeatures` so permissions and field capabilities gate it.
+4. Export it from `features/index.ts`, then from `table/index.ts`.
+5. Add tests and update this file.
