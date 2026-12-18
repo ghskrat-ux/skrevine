@@ -49,10 +49,14 @@ export interface SkResponsiveTableProps<TData extends Record<string, any> = Reco
   isAr?: boolean;
 }
 
+const EMPTY_SORTERS: CrudSort[] = [];
+const EMPTY_STRINGS: string[] = [];
+const DEFAULT_ROW_KEY = (row: Record<string, any>) => row.id;
+
 export function SkResponsiveTable<TData extends Record<string, any>>({
   columns,
   data,
-  rowKey = (row) => row.id,
+  rowKey = DEFAULT_ROW_KEY as (row: TData) => string | number,
   mode = "auto",
   density = "normal",
   containerRef: externalRef,
@@ -61,12 +65,12 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
   hiddenColumns: externalHiddenCols,
   breakpoints = DEFAULT_SK_BREAKPOINTS,
   skFilters,
-  sorters = [],
+  sorters = EMPTY_SORTERS,
   onSort,
   expandedRows: controlledExpandedRows,
   onToggleRow,
   selectionMode = "none",
-  selectedRowKeys = [],
+  selectedRowKeys = EMPTY_STRINGS,
   onToggleRowSelection,
   onToggleSelectAll,
   stickyColumns = true,
@@ -95,7 +99,8 @@ export function SkResponsiveTable<TData extends Record<string, any>>({
     const el = activeRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
 
-    setInternalWidth(el.getBoundingClientRect().width);
+    const initialW = Math.round(el.getBoundingClientRect().width);
+    setInternalWidth((prev) => (prev === initialW ? prev : initialW));
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;

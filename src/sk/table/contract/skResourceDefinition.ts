@@ -1,5 +1,5 @@
 /** ResourceDefinition types, defaults, and skUseResourceDefinition hook. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SkFieldDefinition, SkResourceDefinition } from "../core/types";
 
 export const DEFAULT_SK_LIMITS = {
@@ -49,20 +49,28 @@ export function skUseResourceDefinition({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
 
+  const getHeadersRef = useRef(getHeaders);
+  getHeadersRef.current = getHeaders;
+
+  const inlineSig = inlineDefinition ? JSON.stringify(inlineDefinition) : "";
+  const inlineDefRef = useRef(inlineDefinition);
+  inlineDefRef.current = inlineDefinition;
+
   const fetchDefinition = useCallback(async () => {
-    if (inlineDefinition) {
-      setDefinition(inlineDefinition);
+    const inlineDef = inlineDefRef.current;
+    if (inlineDef) {
+      setDefinition((prev) => (JSON.stringify(prev) === inlineSig ? prev : inlineDef));
       return;
     }
     if (!resource) {
-      setDefinition(undefined);
+      setDefinition((prev) => (prev === undefined ? prev : undefined));
       return;
     }
 
     setLoading(true);
     setError(null);
     try {
-      const headers = getHeaders?.() ?? {};
+      const headers = getHeadersRef.current?.() ?? {};
       const res = await fetch(`${apiUrl}/resources/${encodeURIComponent(resource)}`, {
         headers: {
           Accept: "application/json",
@@ -83,23 +91,25 @@ export function skUseResourceDefinition({
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, fullKey, getHeaders, inlineDefinition, resource]);
+  }, [apiUrl, fullKey, inlineSig, resource]);
 
   useEffect(() => {
-    if (inlineDefinition) {
-      setDefinition(inlineDefinition);
+    const inlineDef = inlineDefRef.current;
+    if (inlineDef) {
+      setDefinition((prev) => (JSON.stringify(prev) === inlineSig ? prev : inlineDef));
       return;
     }
     if (!resource) {
-      setDefinition(undefined);
+      setDefinition((prev) => (prev === undefined ? prev : undefined));
       return;
     }
     const cached = definitionCache.get(fullKey);
     if (cached) {
-      setDefinition(cached);
+      setDefinition((prev) => (prev === cached ? prev : cached));
+      return;
     }
     void fetchDefinition();
-  }, [fetchDefinition, fullKey, inlineDefinition, resource]);
+  }, [fetchDefinition, fullKey, inlineSig, resource]);
 
   return {
     definition: inlineDefinition ?? definition,

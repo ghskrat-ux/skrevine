@@ -1,6 +1,7 @@
 /** Bulk actions bar showing selected count, permitted export/delete actions, and batch summary. */
 import React from "react";
-import { Trash2, X } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
+import { useTranslate } from "@refinedev/core";
 import type { SkExportFormat } from "../../core/types";
 import type { SkBulkSummary } from "./skUseBulkActions";
 
@@ -8,11 +9,13 @@ export interface SkBulkActionsBarProps {
   enabled?: boolean;
   selectedCount: number;
   canDelete?: boolean;
+  canBulkEdit?: boolean;
   exportFormats?: SkExportFormat[];
   confirmBulkDelete: boolean;
   isDeleting?: boolean;
   retryAfterSeconds?: number;
   lastSummary: SkBulkSummary | null;
+  onOpenBulkEdit?: () => void;
   onExportSelected?: (format: SkExportFormat) => void;
   onRequestDelete: () => void;
   onConfirmDelete: () => void;
@@ -26,11 +29,13 @@ export const SkBulkActionsBar: React.FC<SkBulkActionsBarProps> = ({
   enabled = true,
   selectedCount,
   canDelete = true,
+  canBulkEdit = false,
   exportFormats = [],
   confirmBulkDelete,
   isDeleting = false,
   retryAfterSeconds = 0,
   lastSummary,
+  onOpenBulkEdit,
   onExportSelected,
   onRequestDelete,
   onConfirmDelete,
@@ -39,6 +44,7 @@ export const SkBulkActionsBar: React.FC<SkBulkActionsBarProps> = ({
   onClearSummary,
   isAr = true,
 }) => {
+  const t = useTranslate();
   if (!enabled) return null;
   if (selectedCount === 0 && !lastSummary) return null;
 
@@ -49,6 +55,17 @@ export const SkBulkActionsBar: React.FC<SkBulkActionsBarProps> = ({
           <span className="font-semibold text-sky-900 tabular-nums">
             {isAr ? `تم تحديد ${selectedCount}` : `${selectedCount} selected`}
           </span>
+
+          {canBulkEdit && onOpenBulkEdit && (
+            <button
+              type="button"
+              onClick={onOpenBulkEdit}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-sky-300 bg-white text-sky-900 hover:bg-sky-50 font-medium whitespace-nowrap"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>{t("sk.bulkEdit.button", undefined, isAr ? "تعديل جماعي" : "Bulk Edit")}</span>
+            </button>
+          )}
 
           {onExportSelected &&
             exportFormats.map((fmt) => (

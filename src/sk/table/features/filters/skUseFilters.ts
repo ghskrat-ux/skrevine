@@ -15,6 +15,8 @@ import type {
   SkUseFiltersReturn,
 } from "../../core/types";
 
+const EMPTY_VALUES: Record<string, SkColumnFilterState> = {};
+
 export function getDefaultOperatorForType(type: SkFilterType): SkFilterOperator {
   switch (type) {
     case "text":
@@ -296,34 +298,57 @@ export function skUseFilters({
     setValues({});
   }, [enabled]);
 
-  const actions = {
-    hasColumnFilter,
-    getColumnConfig,
-    getColumnState,
-    setColumnFilter,
-    setColumnOperator,
-    replaceAllValues,
-    clearColumnFilter,
-    clearAllFilters,
-  };
+  const actions = useMemo(
+    () => ({
+      hasColumnFilter,
+      getColumnConfig,
+      getColumnState,
+      setColumnFilter,
+      setColumnOperator,
+      replaceAllValues,
+      clearColumnFilter,
+      clearAllFilters,
+    }),
+    [
+      clearAllFilters,
+      clearColumnFilter,
+      getColumnConfig,
+      getColumnState,
+      hasColumnFilter,
+      replaceAllValues,
+      setColumnFilter,
+      setColumnOperator,
+    ]
+  );
 
-  return {
-    enabled,
-    state: {
+  const activeServerSchema = enabled ? serverFilters : null;
+  const activeValues = enabled ? values : EMPTY_VALUES;
+
+  const state = useMemo(
+    () => ({
       schema,
-      serverSchema: enabled ? serverFilters : null,
+      serverSchema: activeServerSchema,
       activeSource,
-      values: enabled ? values : {},
+      values: activeValues,
       crudFilters,
       activeCount: crudFilters.length,
-    },
-    actions,
-    schema,
-    serverSchema: enabled ? serverFilters : null,
-    activeSource,
-    values: enabled ? values : {},
-    crudFilters,
-    activeCount: crudFilters.length,
-    ...actions,
-  };
+    }),
+    [activeServerSchema, activeSource, activeValues, crudFilters, schema]
+  );
+
+  return useMemo(
+    () => ({
+      enabled,
+      state,
+      actions,
+      schema,
+      serverSchema: activeServerSchema,
+      activeSource,
+      values: activeValues,
+      crudFilters,
+      activeCount: crudFilters.length,
+      ...actions,
+    }),
+    [actions, activeServerSchema, activeSource, activeValues, crudFilters, enabled, schema, state]
+  );
 }

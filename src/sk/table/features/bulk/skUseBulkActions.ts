@@ -1,5 +1,5 @@
 /** Independent bulk actions hook backed by Refine useDeleteMany (pessimistic). */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDeleteMany, useInvalidate, type BaseRecord } from "@refinedev/core";
 import type { SkBatchRunOutcome } from "../../contract/skBatch";
 import { skGetRetryAfterSeconds } from "../../contract/skEnvelope";
@@ -43,14 +43,19 @@ export interface SkBulkActionsActions {
   clearSummary: () => void;
 }
 
+const EMPTY_ROWS: any[] = [];
+const EMPTY_STRINGS: string[] = [];
+const DEFAULT_ROW_KEY = (row: Record<string, any>) =>
+  (row.id as string | number) ?? JSON.stringify(row);
+
 export function skUseBulkActions<TData extends BaseRecord = BaseRecord>({
   enabled = true,
   canDelete = true,
   resource,
   resourceDefinition,
-  selectedRows = [],
-  selectedKeys = [],
-  rowKey = (row) => (row.id as string | number) ?? JSON.stringify(row),
+  selectedRows = EMPTY_ROWS as TData[],
+  selectedKeys = EMPTY_STRINGS,
+  rowKey = DEFAULT_ROW_KEY as (row: TData) => string | number,
   onBulkDelete,
   onLocalBulkDelete,
   onKeepRejectedIds,
@@ -161,37 +166,41 @@ export function skUseBulkActions<TData extends BaseRecord = BaseRecord>({
     selectedRows,
   ]);
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: {
-        confirmBulkDelete: false,
-        isDeleting: false,
-        lastSummary: null,
-        retryAfterSeconds: 0,
-      },
-      actions: {
-        requestBulkDelete: () => {},
-        cancelBulkDelete: () => {},
-        confirmBulkDeleteAction: async () => {},
-        clearSummary: () => {},
-      },
-    };
-  }
+  const state = useMemo<SkBulkActionsState>(
+    () =>
+      enabled
+        ? {
+            confirmBulkDelete,
+            isDeleting: mutation.isPending,
+            lastSummary,
+            retryAfterSeconds,
+          }
+        : {
+            confirmBulkDelete: false,
+            isDeleting: false,
+            lastSummary: null,
+            retryAfterSeconds: 0,
+          },
+    [confirmBulkDelete, enabled, lastSummary, mutation.isPending, retryAfterSeconds]
+  );
 
-  return {
-    enabled: true,
-    state: {
-      confirmBulkDelete,
-      isDeleting: mutation.isPending,
-      lastSummary,
-      retryAfterSeconds,
-    },
-    actions: {
-      requestBulkDelete,
-      cancelBulkDelete,
-      confirmBulkDeleteAction,
-      clearSummary,
-    },
-  };
+  const actions = useMemo<SkBulkActionsActions>(
+    () =>
+      enabled
+        ? {
+            requestBulkDelete,
+            cancelBulkDelete,
+            confirmBulkDeleteAction,
+            clearSummary,
+          }
+        : {
+            requestBulkDelete: () => {},
+            cancelBulkDelete: () => {},
+            confirmBulkDeleteAction: async () => {},
+            clearSummary: () => {},
+          },
+    [cancelBulkDelete, clearSummary, confirmBulkDeleteAction, enabled, requestBulkDelete]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

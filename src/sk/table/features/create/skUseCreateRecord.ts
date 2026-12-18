@@ -1,5 +1,5 @@
 /** Independent record creation hook backed by Refine useCreate (pessimistic). */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCreate, useInvalidate, type BaseRecord } from "@refinedev/core";
 import { skGetRetryAfterSeconds, skNormalizeFieldErrors } from "../../contract/skEnvelope";
 import type {
@@ -108,37 +108,37 @@ export function skUseCreateRecord<TData extends BaseRecord = BaseRecord>({
     ]
   );
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: {
-        isOpen: false,
-        isCreating: false,
-        fieldErrors: {},
-        formError: null,
-        retryAfterSeconds: 0,
-      },
-      actions: {
-        open: () => {},
-        close: () => {},
-        submitCreate: async () => {},
-      },
-    };
-  }
+  const state = useMemo<SkCreateRecordState>(
+    () =>
+      enabled
+        ? {
+            isOpen,
+            isCreating: mutation.isPending,
+            fieldErrors,
+            formError,
+            retryAfterSeconds,
+          }
+        : {
+            isOpen: false,
+            isCreating: false,
+            fieldErrors: {},
+            formError: null,
+            retryAfterSeconds: 0,
+          },
+    [enabled, fieldErrors, formError, isOpen, mutation.isPending, retryAfterSeconds]
+  );
 
-  return {
-    enabled: true,
-    state: {
-      isOpen,
-      isCreating: mutation.isPending,
-      fieldErrors,
-      formError,
-      retryAfterSeconds,
-    },
-    actions: {
-      open,
-      close,
-      submitCreate,
-    },
-  };
+  const actions = useMemo<SkCreateRecordActions<TData>>(
+    () =>
+      enabled
+        ? { open, close, submitCreate }
+        : {
+            open: () => {},
+            close: () => {},
+            submitCreate: async () => {},
+          },
+    [close, enabled, open, submitCreate]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

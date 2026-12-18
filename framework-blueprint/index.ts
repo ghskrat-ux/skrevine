@@ -1,38 +1,63 @@
 /**
- * فهرس الإطار الرئيسي (Framework Entry Point / Barrel File)
+ * فهرس واجهة الإضافة العامة (Public Framework Entry Point / Blueprint Barrel)
  *
- * ما يجب أن يحتويه هذا الملف:
- * 1. تعريف الواجهات الأساسية (Types / Interfaces) للمزودات والخطافات.
- * 2. تصدير المكون الجذري (Root Provider Component) وجميع الخطافات (Hooks) من مكان واحد.
- * 3. تعليقات JSDoc قصيرة فوق كل عنصر تشرح وظيفته وأمثلة استخدامه، لأن أدوات التطوير
- *    والذكاء الاصطناعي تقرأ هذا الفهرس أولاً لفهم طريقة عمل الإطار.
+ * هذا الملف يعكس نقطة التصدير العامة الحقيقية لإضافة `sk` (`src/sk`) حتى يقرأه
+ * المطور وأدوات الذكاء الاصطناعي لمعرفة التوابع والمكوّنات الجاهزة دون الغوص في الكود الداخلي.
+ * ملاحظة: إذا كان طلب المستخدم خارج استطاعة هذه الإضافة، لا تعدّل ملفات `src/sk/`
+ * وأظهر ملاحظة واضحة للمستخدم بذلك.
  */
 
-import type React from "react";
+export {
+  SkDataTable,
+  skUseTable,
+  SkResponsiveTable,
+  SkRowShowModal,
+  skCreateDataProvider,
+  skCreateAccessControlProvider,
+  skUseAccess,
+  skCan,
+  skResolveFeatures,
+  skUseResourceDefinition,
+  skUseSorting,
+  skUseFilters,
+  SkColumnFilterRow,
+  SkCompactFilterPanel,
+  SkFilterChips,
+  skUseSearch,
+  SkSearchInput,
+  skUsePagination,
+  SkPagination,
+  skUseSelection,
+  skUseColumns,
+  SkColumnPicker,
+  skUseDensity,
+  SkDensitySwitcher,
+  skUseSavedViews,
+  SkSavedViewsMenu,
+  skUsePersistence,
+  skLocalStorageAdapter,
+  skUseExport,
+  SkExportButtons,
+  skUseRowActions,
+  SkRowActionsMenu,
+  SkRowEditModal,
+  skUseBulkActions,
+  SkBulkActionsBar,
+  skUseCreateRecord,
+  SkCreateButton,
+  SkCreateModal,
+  skUseImport,
+  SkImportButton,
+  SkImportWizard,
+  skUseBulkEdit,
+  SkBulkEditModal,
+} from "../src/sk";
 
-export interface FrameworkResource {
-  name: string;
-  endpoint?: string;
-}
-
-export interface SimpleDataProvider {
-  getList: (params: { resource: string; page?: number; pageSize?: number }) => Promise<{ data: unknown[]; total: number }>;
-  getOne: (params: { resource: string; id: string | number }) => Promise<{ data: unknown }>;
-  create: (params: { resource: string; values: Record<string, unknown> }) => Promise<{ data: unknown }>;
-  update: (params: { resource: string; id: string | number; values: Record<string, unknown> }) => Promise<{ data: unknown }>;
-  deleteOne: (params: { resource: string; id: string | number }) => Promise<{ data: unknown }>;
-}
-
-export interface FrameworkRootProps {
-  dataProvider: SimpleDataProvider;
-  resources: FrameworkResource[];
-  children: React.ReactNode;
-}
-
-/**
- * المكون الجذري الذي يربط التطبيق بمزود البيانات والموارد.
- * استبدل هذا التصريح بالتنفيذ الفعلي عند بناء إطارك.
- */
-export const MyFrameworkRoot: React.FC<FrameworkRootProps> = ({ children }) => {
-  return children as React.ReactElement;
-};
+export type {
+  SkDataTableProps,
+  SkDataTableFeatures,
+  SkResponsiveColumn,
+  SkResourceDefinition,
+  SkEffectiveAccess,
+  SkResolvedFeaturesResult,
+} from "../src/sk";

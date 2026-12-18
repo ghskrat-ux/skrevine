@@ -71,7 +71,7 @@ export const SkRowActionsMenu: React.FC<SkRowActionsMenuProps> = ({
 
   useLayoutEffect(() => {
     if (!anyAllowed || !isOpen) {
-      setMenuPos(null);
+      setMenuPos((prev) => (prev === null ? prev : null));
       return;
     }
     updatePosition();

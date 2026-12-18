@@ -39,6 +39,8 @@ const DEFAULT_REQUESTED: Required<SkDataTableFeatures> = {
   rowActions: false,
   create: false,
   savedViews: true,
+  import: false,
+  bulkEdit: false,
 };
 
 function makeFeature(enabled: boolean, reason: SkResolvedFeature["reason"]): SkResolvedFeature {
@@ -78,6 +80,23 @@ export function skResolveFeatures<TData = Record<string, any>>({
         .filter((f) => skIsFieldWritable(f))
         .map((f) => f.name)
     : readableFields;
+
+  const primaryKey = resourceDefinition?.primaryKey ?? "id";
+  const sensitiveSet = new Set(resourceDefinition?.sensitiveFields ?? []);
+  const nonSensitiveWritableFields = resourceDefinition
+    ? Object.values(resourceDefinition.fields)
+        .filter(
+          (f) =>
+            f.name !== primaryKey &&
+            f.name !== "id" &&
+            skIsFieldWritable(f) &&
+            f.sensitive !== true &&
+            !sensitiveSet.has(f.name)
+        )
+        .map((f) => f.name)
+    : columns
+        .filter((col) => col.key !== "id" && col.key !== "createdAt" && col.sensitive !== true)
+        .map((col) => col.key);
 
   const sortableFields = readableCols
     .filter((col) => {
@@ -147,7 +166,27 @@ export function skResolveFeatures<TData = Record<string, any>>({
     ? makeFeature(false, "no_capable_fields")
     : makeFeature(true, "allowed");
 
-  const hasAnyBulkAction = canDelete || exportEnabled;
+  const canImportPerm = permissionMap?.import ? hasPerm("import") : canCreate || canEdit;
+  const importRequested = Boolean(req.import);
+  const importFeature = !importRequested
+    ? makeFeature(false, "not_requested")
+    : !canImportPerm
+    ? makeFeature(false, "no_permission")
+    : nonSensitiveWritableFields.length === 0
+    ? makeFeature(false, "no_capable_fields")
+    : makeFeature(true, "allowed");
+
+  const canBulkEditPerm = permissionMap?.bulkEdit ? hasPerm("bulkEdit") : canEdit;
+  const bulkEditRequested = Boolean(req.bulkEdit);
+  const bulkEditFeature = !bulkEditRequested
+    ? makeFeature(false, "not_requested")
+    : !canBulkEditPerm
+    ? makeFeature(false, "no_permission")
+    : nonSensitiveWritableFields.length === 0
+    ? makeFeature(false, "no_capable_fields")
+    : makeFeature(true, "allowed");
+
+  const hasAnyBulkAction = canDelete || exportEnabled || bulkEditFeature.enabled;
   const selectionRequested = Boolean(req.selection && req.selection !== "none");
   const selectionFeature = !selectionRequested
     ? makeFeature(false, "not_requested")
@@ -210,6 +249,8 @@ export function skResolveFeatures<TData = Record<string, any>>({
     density: densityFeature,
     savedViews: savedViewsFeature,
     persistence: persistenceFeature,
+    import: importFeature,
+    bulkEdit: bulkEditFeature,
   };
 
   return {
@@ -226,5 +267,9 @@ export function skResolveFeatures<TData = Record<string, any>>({
     searchableFields,
     allowedExportFormats: exportEnabled ? requestedExportFormats : [],
     selectionMode,
+    importAccess: {
+      canCreate: importFeature.enabled ? canCreate : false,
+      canUpdate: importFeature.enabled ? canEdit : false,
+    },
   };
 }

@@ -8,6 +8,19 @@ import type {
 } from "../../core/types";
 import { skLocalStorageAdapter, skReadPersistedState, skWritePersistedState } from "./skStorage";
 
+const EMPTY_STRING_LIST: string[] = [];
+
+const DISABLED_PERSISTENCE_STATE: SkPersistenceState = {
+  storageKey: null,
+  hydrated: true,
+};
+
+const DISABLED_PERSISTENCE_ACTIONS: SkPersistenceActions = {
+  loadState: async () => null,
+  saveState: async () => {},
+  clearState: async () => {},
+};
+
 export interface SkUsePersistenceOptions {
   enabled?: boolean;
   persistKey?: string;
@@ -42,7 +55,7 @@ export function skUsePersistence({
   allowedColumns,
   filterableFields,
   sortableFields,
-  sensitiveFields = [],
+  sensitiveFields = EMPTY_STRING_LIST,
 }: SkUsePersistenceOptions = {}): SkFeatureResult<SkPersistenceState, SkPersistenceActions> {
   const effectiveEnabled = enabled && Boolean(persistKey);
   const storageKey = useMemo(() => {
@@ -51,8 +64,16 @@ export function skUsePersistence({
   }, [effectiveEnabled, persistKey, resource, userId]);
 
   const [hydrated, setHydrated] = useState(!effectiveEnabled);
+  const hydratedRef = useRef(hydrated);
+  hydratedRef.current = hydrated;
+
   const prevUserRef = useRef<string | null | undefined>(userId);
   const prevPermRef = useRef<string>(permissionSignature);
+
+  const allowedKey = allowedColumns ? allowedColumns.join("|") : "";
+  const filterableKey = filterableFields ? filterableFields.join("|") : "";
+  const sortableKey = sortableFields ? sortableFields.join("|") : "";
+  const sensitiveKey = sensitiveFields.join("|");
 
   const sanitize = useCallback(
     (raw: SkPersistedTableState): SkPersistedTableState => {
@@ -82,7 +103,8 @@ export function skUsePersistence({
         permissionSignature,
       };
     },
-    [allowedColumns, filterableFields, permissionSignature, sensitiveFields, sortableFields]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allowedKey, filterableKey, permissionSignature, sensitiveKey, sortableKey]
   );
 
   const clearState = useCallback(async () => {
@@ -112,13 +134,13 @@ export function skUsePersistence({
 
   const loadState = useCallback(async (): Promise<SkPersistedTableState | null> => {
     if (!effectiveEnabled || !storageKey) {
-      setHydrated(true);
+      setHydrated((prev) => (prev ? prev : true));
       return null;
     }
-    setHydrated(false);
+    setHydrated((prev) => (prev ? false : prev));
     const saved = await skReadPersistedState(storageAdapter, storageKey);
     if (!saved) {
-      setHydrated(true);
+      setHydrated((prev) => (prev ? prev : true));
       return null;
     }
     if (
@@ -127,37 +149,43 @@ export function skUsePersistence({
       saved.permissionSignature !== permissionSignature
     ) {
       await clearState();
-      setHydrated(true);
+      setHydrated((prev) => (prev ? prev : true));
       return null;
     }
     const clean = sanitize(saved);
-    setHydrated(true);
+    setHydrated((prev) => (prev ? prev : true));
     return clean;
   }, [clearState, effectiveEnabled, permissionSignature, sanitize, storageAdapter, storageKey]);
 
   const saveState = useCallback(
     async (state: SkPersistedTableState): Promise<void> => {
-      if (!effectiveEnabled || !storageKey || !hydrated) return;
+      if (!effectiveEnabled || !storageKey || !hydratedRef.current) return;
       await skWritePersistedState(storageAdapter, storageKey, sanitize(state));
     },
-    [effectiveEnabled, hydrated, sanitize, storageAdapter, storageKey]
+    [effectiveEnabled, sanitize, storageAdapter, storageKey]
+  );
+
+  const activeState = useMemo<SkPersistenceState>(
+    () => ({ storageKey, hydrated }),
+    [hydrated, storageKey]
+  );
+
+  const activeActions = useMemo<SkPersistenceActions>(
+    () => ({ loadState, saveState, clearState }),
+    [clearState, loadState, saveState]
   );
 
   if (!effectiveEnabled) {
     return {
       enabled: false,
-      state: { storageKey: null, hydrated: true },
-      actions: {
-        loadState: async () => null,
-        saveState: async () => {},
-        clearState: async () => {},
-      },
+      state: DISABLED_PERSISTENCE_STATE,
+      actions: DISABLED_PERSISTENCE_ACTIONS,
     };
   }
 
   return {
     enabled: true,
-    state: { storageKey, hydrated },
-    actions: { loadState, saveState, clearState },
+    state: activeState,
+    actions: activeActions,
   };
 }

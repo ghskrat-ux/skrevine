@@ -924,8 +924,12 @@ async function startServer() {
         const current = store[idx];
         const nextRow = { ...current, ...patch, id: current.id };
         if (resourceName === "posts") {
-          if (patch.categoryId !== undefined) nextRow.categoryId = Number(patch.categoryId);
-          if (patch.views !== undefined) nextRow.views = Number(patch.views);
+          if (patch.categoryId !== undefined) {
+            nextRow.categoryId = patch.categoryId === null ? null : Number(patch.categoryId);
+          }
+          if (patch.views !== undefined) {
+            nextRow.views = patch.views === null ? null : Number(patch.views);
+          }
         }
         store[idx] = nextRow;
         out.push({ id: current.id, status: "applied", data: stripUnreadable([nextRow], def)[0] });

@@ -1,5 +1,5 @@
 /** Independent debounced global search hook enforcing maxQChars. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SkFeatureResult } from "../../core/types";
 
 export interface SkUseSearchOptions {
@@ -18,6 +18,12 @@ export interface SkSearchActions {
   setQuery: (q: string) => void;
   clearQuery: () => void;
 }
+
+const DISABLED_STATE: SkSearchState = { query: "", debouncedQuery: "" };
+const DISABLED_ACTIONS: SkSearchActions = {
+  setQuery: () => {},
+  clearQuery: () => {},
+};
 
 export function skUseSearch({
   enabled = true,
@@ -50,20 +56,15 @@ export function skUseSearch({
     setDebouncedQuery("");
   }, [enabled]);
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: { query: "", debouncedQuery: "" },
-      actions: {
-        setQuery: () => {},
-        clearQuery: () => {},
-      },
-    };
-  }
+  const state = useMemo<SkSearchState>(
+    () => (enabled ? { query, debouncedQuery } : DISABLED_STATE),
+    [debouncedQuery, enabled, query]
+  );
 
-  return {
-    enabled: true,
-    state: { query, debouncedQuery },
-    actions: { setQuery, clearQuery },
-  };
+  const actions = useMemo<SkSearchActions>(
+    () => (enabled ? { setQuery, clearQuery } : DISABLED_ACTIONS),
+    [clearQuery, enabled, setQuery]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

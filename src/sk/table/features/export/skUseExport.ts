@@ -1,5 +1,5 @@
 /** Independent cursor-paginated export hook with progress, cancel, maxRows cap, and 429 handling. */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDataProvider, type CrudFilter, type CrudSort } from "@refinedev/core";
 import type {
   SkExportFormat,
@@ -38,9 +38,11 @@ export interface SkExportActions<TData extends Record<string, any> = Record<stri
   cancelExport: () => void;
 }
 
+const DEFAULT_EXPORT_FORMATS: SkExportFormat[] = ["csv", "xlsx"];
+
 export function skUseExport<TData extends Record<string, any> = Record<string, any>>({
   enabled = true,
-  formats = ["csv", "xlsx"],
+  formats = DEFAULT_EXPORT_FORMATS,
   resource,
   resourceDefinition,
   columns,
@@ -160,37 +162,38 @@ export function skUseExport<TData extends Record<string, any> = Record<string, a
     ]
   );
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: {
-        formats: [],
-        isExporting: false,
-        exportedRows: 0,
-        maxRows,
-        error: null,
-        retryAfterSeconds: 0,
-      },
-      actions: {
-        startExport: async () => {},
-        cancelExport: () => {},
-      },
-    };
-  }
+  const state = useMemo<SkExportState>(
+    () =>
+      enabled
+        ? {
+            formats,
+            isExporting,
+            exportedRows,
+            maxRows,
+            error,
+            retryAfterSeconds,
+          }
+        : {
+            formats: [],
+            isExporting: false,
+            exportedRows: 0,
+            maxRows,
+            error: null,
+            retryAfterSeconds: 0,
+          },
+    [enabled, error, exportedRows, formats, isExporting, maxRows, retryAfterSeconds]
+  );
 
-  return {
-    enabled: true,
-    state: {
-      formats,
-      isExporting,
-      exportedRows,
-      maxRows,
-      error,
-      retryAfterSeconds,
-    },
-    actions: {
-      startExport,
-      cancelExport,
-    },
-  };
+  const actions = useMemo<SkExportActions<TData>>(
+    () =>
+      enabled
+        ? { startExport, cancelExport }
+        : {
+            startExport: async () => {},
+            cancelExport: () => {},
+          },
+    [cancelExport, enabled, startExport]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

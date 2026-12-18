@@ -548,6 +548,8 @@ export const SkDataTableExample: React.FC = () => {
               rowActions: true,
               create: true,
               savedViews: true,
+              import: true,
+              bulkEdit: true,
             }}
             isAr={isAr}
           />
@@ -579,6 +581,8 @@ export const SkDataTableExample: React.FC = () => {
               rowActions: true,
               create: true,
               savedViews: true,
+              import: true,
+              bulkEdit: true,
             }}
             isAr={isAr}
           />

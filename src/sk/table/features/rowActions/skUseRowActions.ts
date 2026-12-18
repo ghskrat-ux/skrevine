@@ -1,5 +1,5 @@
 /** Independent row actions hook backed by Refine useDelete and useUpdate (pessimistic). */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDelete, useInvalidate, useNotification, useUpdate, type BaseRecord } from "@refinedev/core";
 import type {
   SkContractHttpError,
@@ -45,12 +45,20 @@ export interface SkRowActionsActions<TData = BaseRecord> {
   deleteRow: (row: TData) => Promise<void>;
 }
 
+const DEFAULT_ALLOWED_ACTIONS: SkResolvedRowActions = {
+  show: true,
+  edit: true,
+  delete: true,
+};
+const DEFAULT_ROW_KEY = (row: Record<string, any>) =>
+  (row.id as string | number) ?? JSON.stringify(row);
+
 export function skUseRowActions<TData extends BaseRecord = BaseRecord>({
   enabled = true,
-  allowedActions = { show: true, edit: true, delete: true },
+  allowedActions = DEFAULT_ALLOWED_ACTIONS,
   resource,
   resourceDefinition,
-  rowKey = (row) => (row.id as string | number) ?? JSON.stringify(row),
+  rowKey = DEFAULT_ROW_KEY as (row: TData) => string | number,
   onShowRow,
   onEditRow,
   onDeleteRow,
@@ -217,55 +225,71 @@ export function skUseRowActions<TData extends BaseRecord = BaseRecord>({
     ]
   );
 
-  if (!anyAllowed) {
-    return {
-      enabled: false,
-      state: {
-        allowedActions: { show: false, edit: false, delete: false },
-        openRowKey: null,
-        confirmDeleteKey: null,
-        showRecord: null,
-        editRecord: null,
-        isMutating: false,
-        fieldErrors: {},
-        formError: null,
-        retryAfterSeconds: 0,
-      },
-      actions: {
-        setOpenRowKey: () => {},
-        setConfirmDeleteKey: () => {},
-        openShow: () => {},
-        closeShow: () => {},
-        openEdit: () => {},
-        closeEdit: () => {},
-        submitEdit: async () => {},
-        deleteRow: async () => {},
-      },
-    };
-  }
-
-  return {
-    enabled: true,
-    state: {
+  const state = useMemo<SkRowActionsState<TData>>(
+    () =>
+      anyAllowed
+        ? {
+            allowedActions,
+            openRowKey,
+            confirmDeleteKey,
+            showRecord,
+            editRecord,
+            isMutating: deleteMutation.isPending || updateMutation.isPending,
+            fieldErrors,
+            formError,
+            retryAfterSeconds,
+          }
+        : {
+            allowedActions: { show: false, edit: false, delete: false },
+            openRowKey: null,
+            confirmDeleteKey: null,
+            showRecord: null,
+            editRecord: null,
+            isMutating: false,
+            fieldErrors: {},
+            formError: null,
+            retryAfterSeconds: 0,
+          },
+    [
       allowedActions,
-      openRowKey,
+      anyAllowed,
       confirmDeleteKey,
-      showRecord,
+      deleteMutation.isPending,
       editRecord,
-      isMutating: deleteMutation.isPending || updateMutation.isPending,
       fieldErrors,
       formError,
+      openRowKey,
       retryAfterSeconds,
-    },
-    actions: {
-      setOpenRowKey,
-      setConfirmDeleteKey,
-      openShow,
-      closeShow,
-      openEdit,
-      closeEdit,
-      submitEdit,
-      deleteRow,
-    },
-  };
+      showRecord,
+      updateMutation.isPending,
+    ]
+  );
+
+  const actions = useMemo<SkRowActionsActions<TData>>(
+    () =>
+      anyAllowed
+        ? {
+            setOpenRowKey,
+            setConfirmDeleteKey,
+            openShow,
+            closeShow,
+            openEdit,
+            closeEdit,
+            submitEdit,
+            deleteRow,
+          }
+        : {
+            setOpenRowKey: () => {},
+            setConfirmDeleteKey: () => {},
+            openShow: () => {},
+            closeShow: () => {},
+            openEdit: () => {},
+            closeEdit: () => {},
+            submitEdit: async () => {},
+            deleteRow: async () => {},
+          },
+    [anyAllowed, closeEdit, closeShow, deleteRow, openEdit, openShow, submitEdit]
+  );
+
+  return useMemo(() => ({ enabled: anyAllowed, state, actions }), [actions, anyAllowed, state]);
 }

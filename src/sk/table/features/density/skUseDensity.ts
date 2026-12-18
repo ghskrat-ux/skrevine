@@ -1,5 +1,5 @@
 /** Independent table density hook. */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { SkFeatureResult, SkTableDensity } from "../../core/types";
 
 export interface SkUseDensityOptions {
@@ -15,6 +15,8 @@ export interface SkDensityState {
 export interface SkDensityActions {
   setDensity: (next: SkTableDensity) => void;
 }
+
+const DISABLED_ACTIONS: SkDensityActions = { setDensity: () => {} };
 
 export function skUseDensity({
   enabled = true,
@@ -32,17 +34,15 @@ export function skUseDensity({
     [enabled, onChange]
   );
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: { density: initialDensity },
-      actions: { setDensity: () => {} },
-    };
-  }
+  const state = useMemo<SkDensityState>(
+    () => ({ density: enabled ? density : initialDensity }),
+    [density, enabled, initialDensity]
+  );
 
-  return {
-    enabled: true,
-    state: { density },
-    actions: { setDensity },
-  };
+  const actions = useMemo<SkDensityActions>(
+    () => (enabled ? { setDensity } : DISABLED_ACTIONS),
+    [enabled, setDensity]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

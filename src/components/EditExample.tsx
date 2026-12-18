@@ -48,11 +48,11 @@ export const EditExample: React.FC<EditExampleProps> = ({ selectedId, onChangeId
 
   useEffect(() => {
     if (record) {
-      setTitle(record.title);
-      setContent(record.content);
-      setStatus(record.status);
-      setCategoryId(record.categoryId);
-      setViews(record.views);
+      setTitle(record.title ?? "");
+      setContent(record.content ?? "");
+      setStatus(record.status ?? "published");
+      setCategoryId(record.categoryId ?? 1);
+      setViews(record.views ?? 0);
     }
   }, [record]);
 

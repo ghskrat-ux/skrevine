@@ -1,6 +1,17 @@
 /** Independent pagination feature hook supporting cursor-based pages and optional totals. */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { SkFeatureResult } from "../../core/types";
+
+const DEFAULT_CACHED_PAGES = [1];
+
+const DISABLED_ACTIONS: SkPaginationActions = {
+  setCurrentPage: () => {},
+  setPageSize: () => {},
+  nextPage: () => {},
+  prevPage: () => {},
+  resetToFirstPage: () => {},
+  canJumpToPage: () => false,
+};
 
 export interface SkUsePaginationOptions {
   enabled?: boolean;
@@ -45,7 +56,7 @@ export function skUsePagination({
   total = 0,
   totalIncluded = false,
   hasNext = false,
-  cachedPages = [1],
+  cachedPages = DEFAULT_CACHED_PAGES,
   maxPerPage = 200,
   onPageChange,
   onPageSizeChange,
@@ -108,47 +119,54 @@ export function skUsePagination({
     onPageChange?.(1);
   }, [controlledPage, enabled, onPageChange]);
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: {
-        currentPage: 1,
-        pageSize: initialPageSize,
-        pageCount: 1,
-        total: 0,
-        totalIncluded: false,
-        hasNext: false,
-        cachedPages: [1],
-      },
-      actions: {
-        setCurrentPage: () => {},
-        setPageSize: () => {},
-        nextPage: () => {},
-        prevPage: () => {},
-        resetToFirstPage: () => {},
-        canJumpToPage: () => false,
-      },
-    };
-  }
-
-  return {
-    enabled: true,
-    state: {
+  const state = useMemo<SkPaginationState>(
+    () =>
+      enabled
+        ? {
+            currentPage,
+            pageSize,
+            pageCount,
+            total,
+            totalIncluded,
+            hasNext,
+            cachedPages,
+          }
+        : {
+            currentPage: 1,
+            pageSize: initialPageSize,
+            pageCount: 1,
+            total: 0,
+            totalIncluded: false,
+            hasNext: false,
+            cachedPages: DEFAULT_CACHED_PAGES,
+          },
+    [
+      cachedPages,
       currentPage,
-      pageSize,
+      enabled,
+      hasNext,
+      initialPageSize,
       pageCount,
+      pageSize,
       total,
       totalIncluded,
-      hasNext,
-      cachedPages,
-    },
-    actions: {
-      setCurrentPage,
-      setPageSize,
-      nextPage,
-      prevPage,
-      resetToFirstPage,
-      canJumpToPage,
-    },
-  };
+    ]
+  );
+
+  const actions = useMemo<SkPaginationActions>(
+    () =>
+      enabled
+        ? {
+            setCurrentPage,
+            setPageSize,
+            nextPage,
+            prevPage,
+            resetToFirstPage,
+            canJumpToPage,
+          }
+        : DISABLED_ACTIONS,
+    [canJumpToPage, enabled, nextPage, prevPage, resetToFirstPage, setCurrentPage, setPageSize]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

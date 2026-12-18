@@ -105,15 +105,28 @@ export function skUseColumns<TData = Record<string, any>>({
   const [columnOrder, setColumnOrder] = useState<string[]>(defaultKeys);
   const [hiddenByUser, setHiddenByUser] = useState<string[]>([]);
 
+  const defaultKeysSig = defaultKeys.join("\u0000");
+
   useEffect(() => {
     setColumnOrder((prev) => {
       const incomingSet = new Set(defaultKeys);
       const kept = prev.filter((k) => incomingSet.has(k));
       const added = defaultKeys.filter((k) => !kept.includes(k));
-      return [...kept, ...added];
+      const next = [...kept, ...added];
+      if (next.length === prev.length && next.every((k, i) => k === prev[i])) {
+        return prev;
+      }
+      return next;
     });
-    setHiddenByUser((prev) => prev.filter((k) => defaultKeys.includes(k)));
-  }, [defaultKeys]);
+    setHiddenByUser((prev) => {
+      const next = prev.filter((k) => defaultKeys.includes(k));
+      if (next.length === prev.length && next.every((k, i) => k === prev[i])) {
+        return prev;
+      }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultKeysSig]);
 
   const orderedColumns = useMemo(() => {
     const colMap = new Map(readableColumns.map((c) => [c.key, c]));
@@ -185,9 +198,8 @@ export function skUseColumns<TData = Record<string, any>>({
     onMutateConfig?.();
   }, [defaultKeys, enabled, onMutateConfig]);
 
-  return {
-    enabled,
-    state: {
+  const state = useMemo<SkColumnsState<TData>>(
+    () => ({
       readableColumns,
       orderedColumns,
       orderedColumnKeys,
@@ -196,13 +208,36 @@ export function skUseColumns<TData = Record<string, any>>({
       visibleColumns,
       hiddenColumns,
       isCompact,
-    },
-    actions: {
+    }),
+    [
+      columnOrder,
+      hiddenByUser,
+      hiddenColumns,
+      isCompact,
+      orderedColumnKeys,
+      orderedColumns,
+      readableColumns,
+      visibleColumns,
+    ]
+  );
+
+  const actions = useMemo<SkColumnsActions>(
+    () => ({
       toggleVisibility,
       moveColumn,
       resetColumns,
       setColumnOrder,
       setHiddenByUser,
-    },
-  };
+    }),
+    [moveColumn, resetColumns, toggleVisibility]
+  );
+
+  return useMemo(
+    () => ({
+      enabled,
+      state,
+      actions,
+    }),
+    [actions, enabled, state]
+  );
 }

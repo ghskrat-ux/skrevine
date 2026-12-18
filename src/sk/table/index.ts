@@ -16,3 +16,5 @@ export * from "./features/columns";
 export * from "./features/density";
 export * from "./features/savedViews";
 export * from "./features/persistence";
+export * from "./import";
+export * from "./bulkEdit";

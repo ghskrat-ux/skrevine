@@ -1,7 +1,15 @@
 /** Independent sorting feature hook supporting single and Shift multi-column sort. */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { CrudSort } from "@refinedev/core";
 import type { SkFeatureResult } from "../../core/types";
+
+const EMPTY_SORTERS: CrudSort[] = [];
+const DISABLED_STATE: SkSortingState = { sorters: EMPTY_SORTERS };
+const DISABLED_ACTIONS: SkSortingActions = {
+  setSorters: () => {},
+  toggleSort: () => {},
+  clearSort: () => {},
+};
 
 export interface SkUseSortingOptions {
   enabled?: boolean;
@@ -24,7 +32,7 @@ export interface SkSortingActions {
 
 export function skUseSorting({
   enabled = true,
-  initialSorters = [],
+  initialSorters = EMPTY_SORTERS,
   sorters: controlledSorters,
   maxSort = 3,
   allowedFields,
@@ -77,25 +85,18 @@ export function skUseSorting({
     commit([]);
   }, [commit]);
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: { sorters: [] },
-      actions: {
-        setSorters: () => {},
-        toggleSort: () => {},
-        clearSort: () => {},
-      },
-    };
-  }
+  const state = useMemo<SkSortingState>(
+    () => (enabled ? { sorters } : DISABLED_STATE),
+    [enabled, sorters]
+  );
 
-  return {
-    enabled: true,
-    state: { sorters },
-    actions: {
-      setSorters: commit,
-      toggleSort,
-      clearSort,
-    },
-  };
+  const actions = useMemo<SkSortingActions>(
+    () =>
+      enabled
+        ? { setSorters: commit, toggleSort, clearSort }
+        : DISABLED_ACTIONS,
+    [clearSort, commit, enabled, toggleSort]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

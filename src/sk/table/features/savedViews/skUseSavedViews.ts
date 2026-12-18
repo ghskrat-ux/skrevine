@@ -1,5 +1,5 @@
 /** Independent saved views feature hook filtering out forbidden/sensitive fields. */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { CrudSort } from "@refinedev/core";
 import type {
   SkColumnFilterState,
@@ -7,6 +7,17 @@ import type {
   SkSavedView,
   SkTableDensity,
 } from "../../core/types";
+
+const EMPTY_STRINGS: string[] = [];
+
+const DISABLED_STATE: SkSavedViewsState = { views: [], activeViewId: null };
+const DISABLED_ACTIONS: SkSavedViewsActions = {
+  saveView: () => {},
+  applyView: () => {},
+  deleteView: () => {},
+  setActiveViewId: () => {},
+  setViews: () => {},
+};
 
 export interface SkUseSavedViewsOptions {
   enabled?: boolean;
@@ -45,12 +56,17 @@ export interface SkSavedViewsActions {
 export function skUseSavedViews({
   enabled = true,
   allowedFields,
-  sensitiveFields = [],
+  sensitiveFields = EMPTY_STRINGS,
   filterableFields,
   sortableFields,
 }: SkUseSavedViewsOptions = {}): SkFeatureResult<SkSavedViewsState, SkSavedViewsActions> {
   const [views, setViews] = useState<SkSavedView[]>([]);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
+
+  const allowedKey = allowedFields ? allowedFields.join("|") : "";
+  const sensitiveKey = sensitiveFields.join("|");
+  const filterKey = filterableFields ? filterableFields.join("|") : "";
+  const sortKey = sortableFields ? sortableFields.join("|") : "";
 
   const sanitizeView = useCallback(
     (view: SkSavedView): SkSavedView => {
@@ -81,7 +97,8 @@ export function skUseSavedViews({
         ),
       };
     },
-    [allowedFields, filterableFields, sensitiveFields, sortableFields]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allowedKey, filterKey, sensitiveKey, sortKey]
   );
 
   const saveView = useCallback(
@@ -129,23 +146,18 @@ export function skUseSavedViews({
     [enabled]
   );
 
-  if (!enabled) {
-    return {
-      enabled: false,
-      state: { views: [], activeViewId: null },
-      actions: {
-        saveView: () => {},
-        applyView: () => {},
-        deleteView: () => {},
-        setActiveViewId: () => {},
-        setViews: () => {},
-      },
-    };
-  }
+  const state = useMemo<SkSavedViewsState>(
+    () => (enabled ? { views, activeViewId } : DISABLED_STATE),
+    [activeViewId, enabled, views]
+  );
 
-  return {
-    enabled: true,
-    state: { views, activeViewId },
-    actions: { saveView, applyView, deleteView, setActiveViewId, setViews },
-  };
+  const actions = useMemo<SkSavedViewsActions>(
+    () =>
+      enabled
+        ? { saveView, applyView, deleteView, setActiveViewId, setViews }
+        : DISABLED_ACTIONS,
+    [applyView, deleteView, enabled, saveView]
+  );
+
+  return useMemo(() => ({ enabled, state, actions }), [actions, enabled, state]);
 }

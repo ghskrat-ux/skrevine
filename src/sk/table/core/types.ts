@@ -131,7 +131,9 @@ export type SkFeatureKey =
   | "columns"
   | "density"
   | "savedViews"
-  | "persistence";
+  | "persistence"
+  | "import"
+  | "bulkEdit";
 
 export type SkFeatureReason = "allowed" | "not_requested" | "no_permission" | "no_capable_fields";
 
@@ -156,6 +158,10 @@ export interface SkResolvedFeaturesResult {
   searchableFields: string[];
   allowedExportFormats: SkExportFormat[];
   selectionMode: SkSelectionMode;
+  importAccess?: {
+    canCreate: boolean;
+    canUpdate: boolean;
+  };
 }
 
 export interface SkFeatureResult<TState, TActions> {
@@ -254,6 +260,8 @@ export interface SkDataTableFeatures {
   rowActions?: boolean;
   create?: boolean;
   savedViews?: boolean;
+  import?: boolean | { maxFileSizeBytes?: number; maxRows?: number; chunkSize?: number };
+  bulkEdit?: boolean;
 }
 
 export interface SkStorageAdapter {

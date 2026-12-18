@@ -1,5 +1,5 @@
 /** In-memory EffectiveAccess store and skUseAccess hook backed by GET /auth/me. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SkEffectiveAccess } from "../core/types";
 
 let cachedAccess: SkEffectiveAccess | null = null;
@@ -99,9 +99,16 @@ export function skUseAccess({
   );
   const [loading, setLoading] = useState<boolean>(false);
 
+  const getHeadersRef = useRef(getHeaders);
+  getHeadersRef.current = getHeaders;
+
+  const overrideSig = overrideAccess === undefined ? "__undef__" : JSON.stringify(overrideAccess);
+
   useEffect(() => {
     if (overrideAccess !== undefined) {
-      setAccess(overrideAccess);
+      setAccess((prev) =>
+        JSON.stringify(prev) === overrideSig ? prev : overrideAccess
+      );
       return;
     }
     const listener = (next: SkEffectiveAccess | null) => setAccess(next);
@@ -109,29 +116,32 @@ export function skUseAccess({
     return () => {
       accessListeners.delete(listener);
     };
-  }, [overrideAccess]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overrideSig]);
 
   const refetch = useCallback(async () => {
     if (!enabled || overrideAccess !== undefined) return overrideAccess ?? null;
     setLoading(true);
     try {
-      return await skFetchAccess({ apiUrl, getHeaders, force: true });
+      return await skFetchAccess({ apiUrl, getHeaders: getHeadersRef.current, force: true });
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, enabled, getHeaders, overrideAccess]);
+  }, [apiUrl, enabled, overrideAccess]);
 
   useEffect(() => {
     if (!enabled || overrideAccess !== undefined) return;
-    const hdr = getHeaders?.() ?? {};
+    const hdr = getHeadersRef.current?.() ?? {};
     const sig = tokenKey ?? hdr.Authorization ?? "";
     if (!cachedAccess || lastTokenKey !== sig) {
       setLoading(true);
-      void skFetchAccess({ apiUrl, getHeaders, force: lastTokenKey !== sig }).finally(() =>
-        setLoading(false)
-      );
+      void skFetchAccess({
+        apiUrl,
+        getHeaders: getHeadersRef.current,
+        force: lastTokenKey !== sig,
+      }).finally(() => setLoading(false));
     }
-  }, [apiUrl, enabled, getHeaders, overrideAccess, tokenKey]);
+  }, [apiUrl, enabled, overrideAccess, tokenKey]);
 
   return {
     access: overrideAccess !== undefined ? overrideAccess : access,

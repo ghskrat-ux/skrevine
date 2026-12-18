@@ -1,17 +1,17 @@
-# اسم الإطار الجديد (My Framework / sk Extensions)
+# إضافة `sk` فوق Refine (`src/sk`)
 
-> هذا الملف هو الدليل الرئيسي للإطار ومشتقات `sk` المبنية فوق `@refinedev/core` والمتوافقة مع عقد السيرفر `api-contract.yaml v0.8.0` على الويب والموبايل (Android و iOS عبر Capacitor).
+> هذا الملف هو الدليل الرئيسي لإضافة `sk` المبنية فوق `@refinedev/core` والمتوافقة مع عقد السيرفر `api-contract.yaml v0.8.0` على الويب والموبايل (Android و iOS عبر Capacitor).
 
 ## 1. نظرة عامة
 - طبقة مشتقة باسم `sk` مبنية فوق `@refinedev/core` دون تعديل ملفات Refine الأصلية في `node_modules`.
 - بنية معيارية في مجلد واحد `src/sk/table/` مع نقطة تصدير عامة واحدة `src/sk/table/index.ts` (ويعاد تصديرها عبر `src/sk/index.ts`).
-- كل ميزة تعيش في مجلدها الخاص داخل `features/` كخطاف مستقل يرجع `{ state, actions, enabled }` مع مكون UI الخاص بها، ويمكن استيرادها واستخدامها منفردة بدون `<SkDataTable />`.
+- تضم 15 ميزة مستقلة (13 ميزة في `features/` + `import/` + `bulkEdit/`): كل ميزة تعمل كخطاف مستقل يرجع `{ state, actions, enabled }` مع مكون UI الخاص بها، ويمكن استيرادها واستخدامها منفردة بدون `<SkDataTable />`.
 - كل ميزة تُفعَّل تلقائياً فقط إذا سمحت صلاحيات المستخدم (`GET /auth/me`) وقدرات الحقول (`GET /resources/:resource`).
 
 ## 2. التثبيت والاختبار
 ```bash
 npm install
-npm test        # تشغيل اختبارات Vitest لطبقة الصلاحيات والعقد
+npm test        # تشغيل اختبارات Vitest لطبقة الصلاحيات والعقد والاستيراد والتعديل الجماعي
 npm run lint    # فحص TypeScript
 npm run build   # بناء الإنتاج
 ```
@@ -19,7 +19,7 @@ npm run build   # بناء الإنتاج
 ## 3. بنية المجلد `src/sk/table/`
 ```text
 src/sk/table/
-  index.ts                      # التصدير العام الوحيد
+  index.ts                      # نقطة التصدير العامة الوحيدة
   core/                         # SkDataTable, skUseTable, types
   ui/                           # SkResponsiveTable, SkRowShowModal, cellRenderer
   contract/                     # skEnvelope, skResourceDefinition, skQueryBuilder, skQueryValidator, skBatch, skDataProvider, skAccessControlProvider
@@ -27,29 +27,42 @@ src/sk/table/
   features/                     # 13 ميزة مستقلة (hook + UI):
     sorting/ filters/ search/ pagination/ selection/ columns/ density/
     savedViews/ persistence/ export/ rowActions/ bulk/ create/
+  import/                       # معالج استيراد Excel/CSV (5 خطوات + كشف التطابق والتعارض + /batch)
+  bulkEdit/                     # التعديل الجماعي للحقول القابلة للكتابة مع مسح القيمة وإعادة محاولة الفاشلة
 ```
 
 ## 4. البداية السريعة (`SkDataTable`)
-أقل إعداد ممكن يتطلب تمرير `columns` و `data` فقط، أو تمرير `resource` للربط مع الخادم:
+أقل إعداد ممكن يتطلب تمرير `columns` و `data` فقط، أو تمرير `resource` للربط مع الخادم وتفعيل الميزات المطلوبة:
 ```tsx
-import { SkDataTable } from "./sk";
+import { SkDataTable } from "../src/sk";
 
 <SkDataTable
+  resource="posts"
   columns={[
-    { key: "name", header: "الاسم", cellType: "text" },
-    { key: "price", header: "السعر", cellType: "currency" },
+    { key: "title", header: "العنوان", cellType: "text" },
     { key: "status", header: "الحالة", cellType: "badge", cellOptions: { badgeMap } },
   ]}
-  data={rows}
+  features={{
+    sorting: true,
+    filters: true,
+    search: true,
+    pagination: true,
+    selection: "multiple",
+    export: ["csv", "xlsx"],
+    rowActions: true,
+    create: true,
+    import: true,
+    bulkEdit: true,
+  }}
 />
 ```
 
 ## 5. مثال استخدام خطاف ميزة واحدة منفرداً (Standalone Hook)
-يمكن لأي مطوّر استيراد ميزة واحدة فقط (مثل `skUseFilters` + `SkColumnFilterRow`) بدون استخدام `<SkDataTable />`:
+يمكن لأي مطوّر استيراد ميزة واحدة فقط (مثل `skUseFilters` + `SkColumnFilterRow` أو `skUseImport` + `SkImportWizard`) بدون استخدام `<SkDataTable />`:
 ```tsx
-import { skUseFilters, SkColumnFilterRow } from "./sk";
+import { skUseFilters, SkColumnFilterRow } from "../src/sk";
 
-function StandaloneFilterBar({ rows }: { rows: Array<Record<string, unknown>> }) {
+function StandaloneFilterBar() {
   const skFilters = skUseFilters({
     columns: {
       title: { type: "text", operator: "contains", placeholder: "بحث بالعنوان..." },
@@ -82,7 +95,7 @@ function StandaloneFilterBar({ rows }: { rows: Array<Record<string, unknown>> })
 - **`skUseAccess`**: يجلب `GET /auth/me` ويحفظ `{ permissions, deny, scope }` في الذاكرة فقط (بدون تخزين التوكن).
 - **`skCan(access, perm)`**: يدعم `"*"` و `"resource.*"` مع أولوية الرفض (`deny` ينتصر دائماً).
 - **`skResolveFeatures`**: يحسب تقاطع الميزات المطلوبة مع صلاحيات المستخدم وقدرات الحقول، ويرجع سبب كل ميزة (`allowed | not_requested | no_permission | no_capable_fields`).
-- الحقول غير القابلة للقراءة (`read: false`) تُحجب تلقائياً من الأعمدة والفلاتر والتصدير والعروض المحفوظة و`persistKey`.
+- الحقول غير القابلة للقراءة (`read: false`) تُحجب تلقائياً، والحقول للقراءة فقط والحساسة (`write: false` / `sensitive: true`) تُخفى في الإنشاء والتعديل والتعديل الجماعي والاستيراد.
 
 ## 7. عقد السيرفر (`api-contract.yaml v0.8.0`)
 - مغلف الاستجابة الموحّد: `{ ok: true, data, meta }` أو `{ ok: false, error: { code, message, details, retry_after }, meta }`.
@@ -94,3 +107,7 @@ function StandaloneFilterBar({ rows }: { rows: Array<Record<string, unknown>> })
 ## 8. فصل المنصة والتحويل لتطبيق موبايل (Capacitor Android / iOS)
 - `src/platform/env.ts` يقرأ `VITE_API_URL`، و`platformStorageAdapter` يبدّل تلقائياً بين `@capacitor/preferences` و`localStorage`، و`platformShareFile` يشارك ملفات التصدير على الموبايل.
 - `src/styles/sk-base.css` يوفّر دعم RTL/LTR بالخصائص المنطقية، وContainer Queries (`cqi`)، وأهداف لمس `44×44px`، و`dvh`، و`safe-area-inset-*`.
+
+## 9. برومت جاهز لتوجيه الذكاء الاصطناعي (`AI_PROMPT.md`)
+- عند توجيه أي أداة ذكاء اصطناعي لاستخدام الإضافة، انسخ البرومت الجاهز من `framework-blueprint/AI_PROMPT.md`.
+- يلزم البرومت الذكاء الاصطناعي باستخدام توابع الواجهة العامة من `src/sk` فقط دون الغوص في الكود الداخلي للإضافة، وإظهار ملاحظة واضحة للمستخدم دون تعديل ملفات الإضافة إذا كان الطلب خارج استطاعتها.

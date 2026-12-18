@@ -1,6 +1,20 @@
 /** Independent row selection hook supporting single and multiple selection modes. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SkFeatureResult, SkSelectionMode } from "../../core/types";
+
+const EMPTY_ROWS: any[] = [];
+const DISABLED_STATE: SkSelectionState<any> = {
+  mode: "none",
+  selectedKeys: [],
+  selectedRows: [],
+  allDisplayedSelected: false,
+};
+const DISABLED_ACTIONS: SkSelectionActions = {
+  toggleRow: () => {},
+  toggleAll: () => {},
+  clearSelection: () => {},
+  setSelectedKeys: () => {},
+};
 
 export interface SkUseSelectionOptions<TData extends Record<string, any> = Record<string, any>> {
   enabled?: boolean;
@@ -28,8 +42,8 @@ export interface SkSelectionActions {
 export function skUseSelection<TData extends Record<string, any> = Record<string, any>>({
   enabled = true,
   mode = "none",
-  displayedRows = [],
-  allRows = [],
+  displayedRows = EMPTY_ROWS as TData[],
+  allRows = EMPTY_ROWS as TData[],
   rowKey = (row) => row.id,
   onSelectionChange,
 }: SkUseSelectionOptions<TData> = {}): SkFeatureResult<
@@ -37,26 +51,34 @@ export function skUseSelection<TData extends Record<string, any> = Record<string
   SkSelectionActions
 > {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const rowKeyRef = useRef(rowKey);
+  rowKeyRef.current = rowKey;
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  onSelectionChangeRef.current = onSelectionChange;
 
   const effectiveEnabled = enabled && mode !== "none";
 
   const rowLookup = useMemo(() => {
     const map = new Map<string, TData>();
     if (!effectiveEnabled) return map;
-    allRows.forEach((r) => map.set(String(rowKey(r)), r));
-    displayedRows.forEach((r) => map.set(String(rowKey(r)), r));
+    allRows.forEach((r) => map.set(String(rowKeyRef.current(r)), r));
+    displayedRows.forEach((r) => map.set(String(rowKeyRef.current(r)), r));
     return map;
-  }, [allRows, displayedRows, effectiveEnabled, rowKey]);
+  }, [allRows, displayedRows, effectiveEnabled]);
 
   const selectedRows = useMemo(() => {
     if (!effectiveEnabled) return [];
     return selectedKeys.map((k) => rowLookup.get(k)).filter((r): r is TData => Boolean(r));
   }, [effectiveEnabled, rowLookup, selectedKeys]);
 
+  const lastSelectionSigRef = useRef<string>("");
   useEffect(() => {
     if (!effectiveEnabled) return;
-    onSelectionChange?.(selectedRows, selectedKeys);
-  }, [effectiveEnabled, onSelectionChange, selectedKeys, selectedRows]);
+    const sig = selectedKeys.join("|");
+    if (sig === lastSelectionSigRef.current) return;
+    lastSelectionSigRef.current = sig;
+    onSelectionChangeRef.current?.(selectedRows, selectedKeys);
+  }, [effectiveEnabled, selectedKeys, selectedRows]);
 
   const toggleRow = useCallback(
     (key: string | number) => {
@@ -76,7 +98,7 @@ export function skUseSelection<TData extends Record<string, any> = Record<string
   const toggleAll = useCallback(
     (checked: boolean) => {
       if (!effectiveEnabled || mode !== "multiple") return;
-      const pageKeys = displayedRows.map((r) => String(rowKey(r)));
+      const pageKeys = displayedRows.map((r) => String(rowKeyRef.current(r)));
       if (checked) {
         setSelectedKeys((prev) => Array.from(new Set([...prev, ...pageKeys])));
       } else {
@@ -84,7 +106,7 @@ export function skUseSelection<TData extends Record<string, any> = Record<string
         setSelectedKeys((prev) => prev.filter((k) => !pageSet.has(k)));
       }
     },
-    [displayedRows, effectiveEnabled, mode, rowKey]
+    [displayedRows, effectiveEnabled, mode]
   );
 
   const clearSelection = useCallback(() => {
@@ -95,39 +117,26 @@ export function skUseSelection<TData extends Record<string, any> = Record<string
   const allDisplayedSelected =
     effectiveEnabled &&
     displayedRows.length > 0 &&
-    displayedRows.every((r) => selectedKeys.includes(String(rowKey(r))));
+    displayedRows.every((r) => selectedKeys.includes(String(rowKeyRef.current(r))));
 
-  if (!effectiveEnabled) {
-    return {
-      enabled: false,
-      state: {
-        mode: "none",
-        selectedKeys: [],
-        selectedRows: [],
-        allDisplayedSelected: false,
-      },
-      actions: {
-        toggleRow: () => {},
-        toggleAll: () => {},
-        clearSelection: () => {},
-        setSelectedKeys: () => {},
-      },
-    };
-  }
+  const state = useMemo<SkSelectionState<TData>>(
+    () =>
+      effectiveEnabled
+        ? { mode, selectedKeys, selectedRows, allDisplayedSelected }
+        : (DISABLED_STATE as SkSelectionState<TData>),
+    [allDisplayedSelected, effectiveEnabled, mode, selectedKeys, selectedRows]
+  );
 
-  return {
-    enabled: true,
-    state: {
-      mode,
-      selectedKeys,
-      selectedRows,
-      allDisplayedSelected,
-    },
-    actions: {
-      toggleRow,
-      toggleAll,
-      clearSelection,
-      setSelectedKeys,
-    },
-  };
+  const actions = useMemo<SkSelectionActions>(
+    () =>
+      effectiveEnabled
+        ? { toggleRow, toggleAll, clearSelection, setSelectedKeys }
+        : DISABLED_ACTIONS,
+    [clearSelection, effectiveEnabled, toggleAll, toggleRow]
+  );
+
+  return useMemo(
+    () => ({ enabled: effectiveEnabled, state, actions }),
+    [actions, effectiveEnabled, state]
+  );
 }

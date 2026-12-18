@@ -31,9 +31,10 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
   isAr = true,
 }: SkCreateModalProps<TData>) {
   const [draft, setDraft] = useState<Record<string, unknown>>({});
+  const wasOpenRef = React.useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       const initial: Record<string, unknown> = {};
       columns.forEach((col) => {
         const def = resourceDefinition?.fields[col.key];
@@ -45,6 +46,7 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
       });
       setDraft(initial);
     }
+    wasOpenRef.current = isOpen;
   }, [columns, isOpen, resourceDefinition]);
 
   if (!enabled || !isOpen) return null;

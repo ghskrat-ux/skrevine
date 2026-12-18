@@ -11,6 +11,8 @@ import { SkPagination } from "../features/pagination";
 import { SkRowActionsMenu, SkRowEditModal } from "../features/rowActions";
 import { SkSavedViewsMenu } from "../features/savedViews";
 import { SkSearchInput } from "../features/search";
+import { SkImportButton, SkImportWizard } from "../import";
+import { SkBulkEditModal } from "../bulkEdit";
 import { SkResponsiveTable, SkRowShowModal } from "../ui";
 import { skUseTable } from "./skUseTable";
 import type {
@@ -154,6 +156,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
     onBulkDelete,
     onCreateRecord,
     onSelectionChange,
+    isAr,
   });
 
   const {
@@ -178,12 +181,27 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
     rowActionsFeature,
     bulkFeature,
     createFeature,
+    importFeature,
+    bulkEditFeature,
     tableQuery,
   } = table;
 
+  const onResolvedFeaturesRef = useRef(onResolvedFeatures);
+  onResolvedFeaturesRef.current = onResolvedFeatures;
+  const lastResolvedSigRef = useRef<string>("");
+
   useEffect(() => {
-    onResolvedFeatures?.(resolvedFeatures);
-  }, [onResolvedFeatures, resolvedFeatures]);
+    const fn = onResolvedFeaturesRef.current;
+    if (!fn) return;
+    const sig = JSON.stringify(resolvedFeatures);
+    if (sig !== lastResolvedSigRef.current) {
+      lastResolvedSigRef.current = sig;
+      fn(resolvedFeatures);
+    }
+  }, [resolvedFeatures]);
+
+  const rowActionsActionsRef = useRef(rowActionsFeature.actions);
+  rowActionsActionsRef.current = rowActionsFeature.actions;
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -192,13 +210,13 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
       }
       const target = e.target as HTMLElement | null;
       if (target && !target.closest("[data-sk-row-actions='true']")) {
-        rowActionsFeature.actions.setOpenRowKey(null);
-        rowActionsFeature.actions.setConfirmDeleteKey(null);
+        rowActionsActionsRef.current.setOpenRowKey(null);
+        rowActionsActionsRef.current.setConfirmDeleteKey(null);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [rowActionsFeature.actions]);
+  }, []);
 
   const colMetaMap = useMemo(
     () => new Map(columnsFeature.state.readableColumns.map((c) => [c.key, c])),
@@ -239,6 +257,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
 
   const showToolbar =
     createFeature.enabled ||
+    importFeature.enabled ||
     columnsFeature.enabled ||
     densityFeature.enabled ||
     savedViewsFeature.enabled ||
@@ -254,6 +273,12 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         <SkCreateButton
           enabled={createFeature.enabled}
           onClick={createFeature.actions.open}
+          isAr={isAr}
+        />
+
+        <SkImportButton
+          enabled={importFeature.enabled}
+          onClick={importFeature.actions.open}
           isAr={isAr}
         />
 
@@ -374,11 +399,13 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
           enabled={bulkFeature.enabled}
           selectedCount={selectionFeature.state.selectedKeys.length}
           canDelete={resolvedFeatures.rowActions.delete || isLocalMode}
+          canBulkEdit={bulkEditFeature.enabled}
           exportFormats={resolvedFeatures.allowedExportFormats}
           confirmBulkDelete={bulkFeature.state.confirmBulkDelete}
           isDeleting={bulkFeature.state.isDeleting}
           retryAfterSeconds={bulkFeature.state.retryAfterSeconds}
           lastSummary={bulkFeature.state.lastSummary}
+          onOpenBulkEdit={bulkEditFeature.actions.open}
           onExportSelected={(fmt) =>
             void exportFeature.actions.startExport(fmt, selectionFeature.state.selectedRows)
           }
@@ -552,6 +579,21 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         retryAfterSeconds={createFeature.state.retryAfterSeconds}
         onSubmit={(values) => void createFeature.actions.submitCreate(values)}
         onClose={createFeature.actions.close}
+        isAr={isAr}
+      />
+
+      <SkImportWizard
+        enabled={importFeature.enabled}
+        state={importFeature.state}
+        actions={importFeature.actions}
+        isAr={isAr}
+      />
+
+      <SkBulkEditModal
+        enabled={bulkEditFeature.enabled}
+        state={bulkEditFeature.state}
+        actions={bulkEditFeature.actions}
+        resourceDefinition={table.resourceDefinition}
         isAr={isAr}
       />
     </>

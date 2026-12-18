@@ -26,6 +26,8 @@ import { skUseSavedViews } from "../features/savedViews";
 import { skUseSearch } from "../features/search";
 import { skUseSelection } from "../features/selection";
 import { skUseSorting } from "../features/sorting";
+import { skUseImport } from "../import";
+import { skUseBulkEdit } from "../bulkEdit";
 import type {
   SkColumnFilterState,
   SkColumnPriority,
@@ -40,6 +42,14 @@ import type {
   SkTableBreakpoint,
   SkTableDensity,
 } from "./types";
+
+const EMPTY_COLUMNS: Array<SkResponsiveColumn<any> | string> = [];
+const EMPTY_SORTERS: CrudSort[] = [];
+const EMPTY_PRIORITY: Record<string, SkColumnPriority> = {};
+const EMPTY_STRINGS: string[] = [];
+const EMPTY_LOCAL_ROWS: BaseRecord[] = [];
+const DEFAULT_ROW_KEY = (row: Record<string, any>) =>
+  (row.id as string | number) ?? JSON.stringify(row);
 
 function matchesLogicalFilter<TData extends Record<string, any>>(
   row: TData,
@@ -149,6 +159,7 @@ export type SkUseTableProps<
   onBulkDelete?: (rows: TData[]) => void | Promise<void>;
   onCreateRecord?: (values: Partial<TData>) => void | Promise<void>;
   onSelectionChange?: (selectedRows: TData[], selectedKeys: string[]) => void;
+  isAr?: boolean;
 };
 
 export function skUseTable<
@@ -158,7 +169,7 @@ export function skUseTable<
 >({
   resource,
   data,
-  columns: rawColumns = [],
+  columns: rawColumns = EMPTY_COLUMNS as Array<SkResponsiveColumn<TData> | string>,
   features: requestedFeatures,
   access: overrideAccess,
   resourceDefinition: inlineDefinition,
@@ -170,13 +181,13 @@ export function skUseTable<
   storageAdapter = skLocalStorageAdapter,
   initialDensity = "normal",
   initialPageSize = 5,
-  initialSorters = [],
+  initialSorters = EMPTY_SORTERS,
   enableServerFilters = true,
   columnFilters,
   filterSource = "auto",
-  columnPriority = {},
+  columnPriority = EMPTY_PRIORITY,
   breakpoints = DEFAULT_SK_BREAKPOINTS,
-  rowKey = (row) => (row.id as string | number) ?? JSON.stringify(row),
+  rowKey = DEFAULT_ROW_KEY as (row: TData) => string | number,
   exportFilename = "sk-table-export",
   maxExportRows = 5000,
   onExportFile,
@@ -186,6 +197,7 @@ export function skUseTable<
   onBulkDelete,
   onCreateRecord,
   onSelectionChange,
+  isAr = true,
   meta,
   pagination: paginationProp,
   sorters: sortersProp,
@@ -194,20 +206,67 @@ export function skUseTable<
 }: SkUseTableProps<TQueryFnData, TError, TData> = {}) {
   const isLocalMode = Boolean(data) || !resource;
 
+  const rowKeyRef = useRef(rowKey);
+  rowKeyRef.current = rowKey;
+  const stableRowKey = useCallback((row: TData) => rowKeyRef.current(row), []);
+
+  const featuresKey = JSON.stringify(requestedFeatures ?? {});
+  const stableRequestedFeatures = useMemo(
+    () => requestedFeatures,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [featuresKey]
+  );
+
+  const breakpointsKey = JSON.stringify(breakpoints);
+  const stableBreakpoints = useMemo(
+    () => breakpoints,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [breakpointsKey]
+  );
+
+  const priorityKey = JSON.stringify(columnPriority);
+  const stablePriority = useMemo(
+    () => columnPriority,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [priorityKey]
+  );
+
+  const rawColumnsSig = JSON.stringify(
+    rawColumns.map((col) =>
+      typeof col === "string"
+        ? col
+        : [
+            col.key,
+            col.header,
+            col.priority,
+            col.align,
+            col.sortable,
+            col.searchable,
+            col.filterable,
+            col.sensitive,
+            col.cellType,
+            col.cellOptions,
+          ]
+    )
+  );
+  const rawColumnsRef = useRef(rawColumns);
+  rawColumnsRef.current = rawColumns;
+
   const normalizedColumns = useMemo<SkResponsiveColumn<TData>[]>(() => {
-    return rawColumns.map((col) =>
+    return rawColumnsRef.current.map((col) =>
       typeof col === "string"
         ? {
             key: col,
             header: col,
-            priority: columnPriority[col],
+            priority: stablePriority[col],
           }
         : {
             ...col,
-            priority: col.priority ?? columnPriority[col.key],
+            priority: col.priority ?? stablePriority[col.key],
           }
     );
-  }, [columnPriority, rawColumns]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawColumnsSig, stablePriority]);
 
   const accessState = skUseAccess({
     enabled: !isLocalMode || overrideAccess !== undefined,
@@ -229,7 +288,7 @@ export function skUseTable<
   const resolved = useMemo(
     () =>
       skResolveFeatures({
-        requestedFeatures,
+        requestedFeatures: stableRequestedFeatures,
         resource,
         access: accessState.access,
         resourceDefinition: activeDefinition,
@@ -245,8 +304,8 @@ export function skUseTable<
       normalizedColumns,
       permissionMap,
       persistKey,
-      requestedFeatures,
       resource,
+      stableRequestedFeatures,
     ]
   );
 
@@ -254,22 +313,42 @@ export function skUseTable<
   const maxPerPage = limits.maxPerPage ?? DEFAULT_SK_LIMITS.maxPerPage;
   const clampedInitialPageSize = Math.min(maxPerPage, initialPageSize);
 
+  const effectiveQueryEnabled =
+    !isLocalMode && Boolean(resource) && (queryOptions?.enabled ?? true);
+  const stablePaginationProp = useMemo(
+    () => paginationProp ?? { currentPage: 1, pageSize: clampedInitialPageSize },
+    [clampedInitialPageSize, paginationProp]
+  );
+  const stableSortersProp = useMemo(
+    () => sortersProp ?? (initialSorters.length > 0 ? { initial: initialSorters } : undefined),
+    [initialSorters, sortersProp]
+  );
+  const stableQueryOptions = useMemo(
+    () => ({
+      ...queryOptions,
+      enabled: effectiveQueryEnabled,
+    }),
+    [effectiveQueryEnabled, queryOptions]
+  );
+  const serverFiltersEnabled = enableServerFilters && resolved.features.filters.enabled;
+  const stableMeta = useMemo(
+    () => ({
+      ...meta,
+      includeTotal,
+      withFilters: serverFiltersEnabled,
+      resourceDefinition: activeDefinition ?? undefined,
+    }),
+    [activeDefinition, includeTotal, meta, serverFiltersEnabled]
+  );
+
   const table = useTable<TQueryFnData, TError, TData>({
     ...tableProps,
     resource: resource ?? "__sk_local__",
     syncWithLocation: tableProps.syncWithLocation ?? false,
-    pagination: paginationProp ?? { currentPage: 1, pageSize: clampedInitialPageSize },
-    sorters: sortersProp ?? (initialSorters.length > 0 ? { initial: initialSorters } : undefined),
-    queryOptions: {
-      ...queryOptions,
-      enabled: !isLocalMode && Boolean(resource) && (queryOptions?.enabled ?? true),
-    },
-    meta: {
-      ...meta,
-      includeTotal,
-      withFilters: enableServerFilters && resolved.features.filters.enabled,
-      resourceDefinition: activeDefinition ?? undefined,
-    },
+    pagination: stablePaginationProp,
+    sorters: stableSortersProp,
+    queryOptions: stableQueryOptions,
+    meta: stableMeta,
   });
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -278,7 +357,8 @@ export function skUseTable<
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    setContainerWidth(el.getBoundingClientRect().width);
+    const initialW = Math.round(el.getBoundingClientRect().width);
+    setContainerWidth((prev) => (prev === initialW ? prev : initialW));
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
@@ -306,23 +386,43 @@ export function skUseTable<
     readableFields: resolved.readableFields,
     sortableFields: resolved.sortableFields,
     containerWidth,
-    breakpoints,
+    breakpoints: stableBreakpoints,
   });
 
+  const tableActionsRef = useRef({
+    setFilters: table.setFilters,
+    setSorters: table.setSorters,
+    setCurrentPage: table.setCurrentPage,
+    setPageSize: table.setPageSize,
+    refetch: table.tableQuery.refetch,
+  });
+  tableActionsRef.current = {
+    setFilters: table.setFilters,
+    setSorters: table.setSorters,
+    setCurrentPage: table.setCurrentPage,
+    setPageSize: table.setPageSize,
+    refetch: table.tableQuery.refetch,
+  };
+
   const [localSorters, setLocalSorters] = useState<CrudSort[]>(initialSorters);
+  const handleSortingChange = useCallback(
+    (next: CrudSort[]) => {
+      if (isLocalMode) {
+        setLocalSorters(next);
+      } else {
+        tableActionsRef.current.setSorters(next);
+        tableActionsRef.current.setCurrentPage(1);
+      }
+    },
+    [isLocalMode]
+  );
+
   const sortingFeature = skUseSorting({
     enabled: resolved.features.sorting.enabled,
     sorters: isLocalMode ? localSorters : table.sorters,
     maxSort: limits.maxSort ?? DEFAULT_SK_LIMITS.maxSort,
     allowedFields: resolved.sortableFields,
-    onChange: (next) => {
-      if (isLocalMode) {
-        setLocalSorters(next);
-      } else {
-        table.setSorters(next);
-        table.setCurrentPage(1);
-      }
-    },
+    onChange: handleSortingChange,
   });
 
   const derivedSchemaFromDef = useMemo(() => {
@@ -384,8 +484,8 @@ export function skUseTable<
     const serialized = JSON.stringify(merged);
     if (serialized !== lastMergedRef.current) {
       lastMergedRef.current = serialized;
-      table.setFilters(merged, "replace");
-      table.setCurrentPage(1);
+      tableActionsRef.current.setFilters(merged, "replace");
+      tableActionsRef.current.setCurrentPage(1);
     }
   }, [
     isLocalMode,
@@ -393,25 +493,26 @@ export function skUseTable<
     resolved.features.search.enabled,
     searchFeature.state.debouncedQuery,
     skFilters.crudFilters,
-    table.setCurrentPage,
-    table.setFilters,
   ]);
 
+  const invalidCursorHandledRef = useRef<unknown>(null);
   useEffect(() => {
     if (isLocalMode) return;
-    if (table.tableQuery.error && skIsInvalidCursorError(table.tableQuery.error)) {
-      table.setCurrentPage(1);
-      void table.tableQuery.refetch();
+    const err = table.tableQuery.error;
+    if (err && invalidCursorHandledRef.current !== err && skIsInvalidCursorError(err)) {
+      invalidCursorHandledRef.current = err;
+      tableActionsRef.current.setCurrentPage(1);
+      void tableActionsRef.current.refetch();
     }
-  }, [isLocalMode, table.setCurrentPage, table.tableQuery]);
+  }, [isLocalMode, table.tableQuery.error]);
 
   const localProcessed = useMemo(() => {
     if (!isLocalMode) return null;
     const deletedSet = new Set(deletedLocalKeys);
     const merged = [...createdLocalRows, ...(data ?? [])]
-      .filter((row) => !deletedSet.has(String(rowKey(row))))
+      .filter((row) => !deletedSet.has(String(stableRowKey(row))))
       .map((row) => {
-        const patch = updatedLocalRows[String(rowKey(row))];
+        const patch = updatedLocalRows[String(stableRowKey(row))];
         return patch ? { ...row, ...patch } : row;
       });
 
@@ -455,10 +556,10 @@ export function skUseTable<
     resolved.features.search.enabled,
     resolved.features.sorting.enabled,
     resolved.searchableFields,
-    rowKey,
     searchFeature.state.debouncedQuery,
     skFilters.crudFilters,
     sortingFeature.state.sorters,
+    stableRowKey,
     updatedLocalRows,
   ]);
 
@@ -474,6 +575,27 @@ export function skUseTable<
     ? localProcessed?.rows ?? []
     : ((table.result.data ?? []) as TData[]);
   const totalCount = isLocalMode ? localProcessed?.total ?? 0 : table.result.total ?? 0;
+
+  const handlePageChange = useCallback(
+    (next: number) => {
+      if (isLocalMode) setLocalPage(next);
+      else tableActionsRef.current.setCurrentPage(next);
+    },
+    [isLocalMode]
+  );
+
+  const handlePageSizeChange = useCallback(
+    (next: number) => {
+      if (isLocalMode) {
+        setLocalPageSize(next);
+        setLocalPage(1);
+      } else {
+        tableActionsRef.current.setPageSize(next);
+        tableActionsRef.current.setCurrentPage(1);
+      }
+    },
+    [isLocalMode]
+  );
 
   const paginationFeature = skUsePagination({
     enabled: resolved.features.pagination.enabled,
@@ -492,19 +614,8 @@ export function skUseTable<
         )
       : serverCachedPages,
     maxPerPage,
-    onPageChange: (next) => {
-      if (isLocalMode) setLocalPage(next);
-      else table.setCurrentPage(next);
-    },
-    onPageSizeChange: (next) => {
-      if (isLocalMode) {
-        setLocalPageSize(next);
-        setLocalPage(1);
-      } else {
-        table.setPageSize(next);
-        table.setCurrentPage(1);
-      }
-    },
+    onPageChange: handlePageChange,
+    onPageSizeChange: handlePageSizeChange,
   });
 
   const selectionFeature = skUseSelection<TData>({
@@ -512,9 +623,12 @@ export function skUseTable<
     mode: resolved.selectionMode,
     displayedRows,
     allRows: isLocalMode ? localProcessed?.allFilteredRows ?? [] : displayedRows,
-    rowKey,
+    rowKey: stableRowKey,
     onSelectionChange,
   });
+
+  const setSelectedKeysRef = useRef(selectionFeature.actions.setSelectedKeys);
+  setSelectedKeysRef.current = selectionFeature.actions.setSelectedKeys;
 
   const densityFeature = skUseDensity({
     enabled: resolved.features.density.enabled,
@@ -524,7 +638,7 @@ export function skUseTable<
   const savedViewsFeature = skUseSavedViews({
     enabled: resolved.features.savedViews.enabled,
     allowedFields: resolved.readableFields,
-    sensitiveFields: activeDefinition?.sensitiveFields ?? [],
+    sensitiveFields: activeDefinition?.sensitiveFields ?? EMPTY_STRINGS,
     filterableFields: resolved.filterableFields,
     sortableFields: resolved.sortableFields,
   });
@@ -532,8 +646,8 @@ export function skUseTable<
   const permissionSignature = useMemo(
     () =>
       JSON.stringify({
-        perms: accessState.access?.permissions ?? [],
-        deny: accessState.access?.deny ?? [],
+        perms: accessState.access?.permissions ?? EMPTY_STRINGS,
+        deny: accessState.access?.deny ?? EMPTY_STRINGS,
       }),
     [accessState.access?.deny, accessState.access?.permissions]
   );
@@ -548,56 +662,73 @@ export function skUseTable<
     allowedColumns: resolved.readableFields,
     filterableFields: resolved.filterableFields,
     sortableFields: resolved.sortableFields,
-    sensitiveFields: activeDefinition?.sensitiveFields ?? [],
+    sensitiveFields: activeDefinition?.sensitiveFields ?? EMPTY_STRINGS,
   });
 
+  const hydrationDepsRef = useRef({
+    loadState: persistenceFeature.actions.loadState,
+    saveState: persistenceFeature.actions.saveState,
+    setColumnOrder: columnsFeature.actions.setColumnOrder,
+    setHiddenByUser: columnsFeature.actions.setHiddenByUser,
+    setDensity: densityFeature.actions.setDensity,
+    setPageSize: paginationFeature.actions.setPageSize,
+    replaceAllValues: skFilters.replaceAllValues,
+    setViews: savedViewsFeature.actions.setViews,
+    setActiveViewId: savedViewsFeature.actions.setActiveViewId,
+    readableFields: resolved.readableFields,
+  });
+  hydrationDepsRef.current = {
+    loadState: persistenceFeature.actions.loadState,
+    saveState: persistenceFeature.actions.saveState,
+    setColumnOrder: columnsFeature.actions.setColumnOrder,
+    setHiddenByUser: columnsFeature.actions.setHiddenByUser,
+    setDensity: densityFeature.actions.setDensity,
+    setPageSize: paginationFeature.actions.setPageSize,
+    replaceAllValues: skFilters.replaceAllValues,
+    setViews: savedViewsFeature.actions.setViews,
+    setActiveViewId: savedViewsFeature.actions.setActiveViewId,
+    readableFields: resolved.readableFields,
+  };
+
   const hydratedKeyRef = useRef<string | null>(null);
+  const lastSavedSigRef = useRef<string>("");
+
   useEffect(() => {
-    if (!persistenceFeature.enabled || !persistenceFeature.state.storageKey) return;
-    if (hydratedKeyRef.current === persistenceFeature.state.storageKey) return;
+    const storageKey = persistenceFeature.state.storageKey;
+    if (!persistenceFeature.enabled || !storageKey) return;
+    if (hydratedKeyRef.current === storageKey) return;
+    hydratedKeyRef.current = storageKey;
+
     let active = true;
-    void persistenceFeature.actions.loadState().then((saved) => {
-      if (!active) return;
-      hydratedKeyRef.current = persistenceFeature.state.storageKey;
-      if (!saved) return;
+    void hydrationDepsRef.current.loadState().then((saved) => {
+      if (!active || !saved) return;
+      const deps = hydrationDepsRef.current;
       if (saved.columnOrder && saved.columnOrder.length > 0) {
-        const readableSet = new Set(resolved.readableFields);
+        const readableSet = new Set(deps.readableFields);
         const valid = saved.columnOrder.filter((k) => readableSet.has(k));
-        const missing = resolved.readableFields.filter((k) => !valid.includes(k));
-        columnsFeature.actions.setColumnOrder([...valid, ...missing]);
+        const missing = deps.readableFields.filter((k) => !valid.includes(k));
+        deps.setColumnOrder([...valid, ...missing]);
       }
       if (saved.visibleColumns && saved.visibleColumns.length > 0) {
         const visSet = new Set(saved.visibleColumns);
-        columnsFeature.actions.setHiddenByUser(
-          resolved.readableFields.filter((k) => !visSet.has(k))
-        );
+        deps.setHiddenByUser(deps.readableFields.filter((k) => !visSet.has(k)));
       }
-      if (saved.density) densityFeature.actions.setDensity(saved.density);
-      if (saved.pageSize) paginationFeature.actions.setPageSize(saved.pageSize);
-      if (saved.filters) skFilters.replaceAllValues(saved.filters);
-      if (saved.savedViews) savedViewsFeature.actions.setViews(saved.savedViews);
+      if (saved.density) deps.setDensity(saved.density);
+      if (saved.pageSize) deps.setPageSize(saved.pageSize);
+      if (saved.filters) deps.replaceAllValues(saved.filters);
+      if (saved.savedViews) deps.setViews(saved.savedViews);
       if (saved.activeViewId !== undefined) {
-        savedViewsFeature.actions.setActiveViewId(saved.activeViewId);
+        deps.setActiveViewId(saved.activeViewId);
       }
     });
     return () => {
       active = false;
     };
-  }, [
-    columnsFeature.actions,
-    densityFeature.actions,
-    paginationFeature.actions,
-    persistenceFeature.actions,
-    persistenceFeature.enabled,
-    persistenceFeature.state.storageKey,
-    resolved.readableFields,
-    savedViewsFeature.actions,
-    skFilters,
-  ]);
+  }, [persistenceFeature.enabled, persistenceFeature.state.storageKey]);
 
   useEffect(() => {
     if (!persistenceFeature.enabled || !persistenceFeature.state.hydrated) return;
-    void persistenceFeature.actions.saveState({
+    const payload = {
       visibleColumns: columnsFeature.state.orderedColumnKeys,
       columnOrder: columnsFeature.state.columnOrder,
       density: densityFeature.state.density,
@@ -606,15 +737,19 @@ export function skUseTable<
       sorters: sortingFeature.state.sorters,
       savedViews: savedViewsFeature.state.views,
       activeViewId: savedViewsFeature.state.activeViewId,
-    });
+    };
+    const sig = `${persistenceFeature.state.storageKey ?? ""}:${JSON.stringify(payload)}`;
+    if (sig === lastSavedSigRef.current) return;
+    lastSavedSigRef.current = sig;
+    void hydrationDepsRef.current.saveState(payload);
   }, [
     columnsFeature.state.columnOrder,
     columnsFeature.state.orderedColumnKeys,
     densityFeature.state.density,
     paginationFeature.state.pageSize,
-    persistenceFeature.actions,
     persistenceFeature.enabled,
     persistenceFeature.state.hydrated,
+    persistenceFeature.state.storageKey,
     savedViewsFeature.state.activeViewId,
     savedViewsFeature.state.views,
     skFilters.values,
@@ -647,25 +782,74 @@ export function skUseTable<
     onExportFile,
   });
 
+  const handleLocalDelete = useCallback((idKey: string) => {
+    setDeletedLocalKeys((prev) => (prev.includes(idKey) ? prev : [...prev, idKey]));
+    setSelectedKeysRef.current((prev) => prev.filter((k) => k !== idKey));
+  }, []);
+
+  const handleLocalUpdate = useCallback((idKey: string, values: Partial<TData>) => {
+    setUpdatedLocalRows((prev) => ({
+      ...prev,
+      [idKey]: { ...(prev[idKey] ?? {}), ...values },
+    }));
+  }, []);
+
+  const handleLocalBulkDelete = useCallback((ids: string[]) => {
+    setDeletedLocalKeys((prev) => Array.from(new Set([...prev, ...ids])));
+  }, []);
+
+  const handleKeepRejectedIds = useCallback((rejectedIds: string[]) => {
+    setSelectedKeysRef.current(rejectedIds);
+  }, []);
+
+  const handleLocalCreate = useCallback((values: Partial<TData>) => {
+    const next = { id: `local-${Date.now()}`, ...values } as unknown as TData;
+    setCreatedLocalRows((prev) => [next, ...prev]);
+  }, []);
+
+  const handleLocalImport = useCallback(
+    (creates: Array<Record<string, unknown>>, updates: Array<{ id: string | number; patch: Record<string, unknown> }>) => {
+      if (creates.length > 0) {
+        const stamped = creates.map(
+          (row, idx) => ({ id: `local-imp-${Date.now()}-${idx}`, ...row }) as unknown as TData
+        );
+        setCreatedLocalRows((prev) => [...stamped, ...prev]);
+      }
+      if (updates.length > 0) {
+        setUpdatedLocalRows((prev) => {
+          const next = { ...prev };
+          for (const u of updates) {
+            const k = String(u.id);
+            next[k] = { ...(next[k] ?? {}), ...(u.patch as Partial<TData>) };
+          }
+          return next;
+        });
+      }
+    },
+    []
+  );
+
+  const handleLocalBulkUpdate = useCallback((ids: string[], patch: Record<string, unknown>) => {
+    setUpdatedLocalRows((prev) => {
+      const next = { ...prev };
+      for (const id of ids) {
+        next[id] = { ...(next[id] ?? {}), ...(patch as Partial<TData>) };
+      }
+      return next;
+    });
+  }, []);
+
   const rowActionsFeature = skUseRowActions<TData>({
     enabled: resolved.features.rowActions.enabled,
     allowedActions: resolved.rowActions,
     resource: isLocalMode ? undefined : resource,
     resourceDefinition: activeDefinition,
-    rowKey,
+    rowKey: stableRowKey,
     onShowRow,
     onEditRow,
     onDeleteRow,
-    onLocalDelete: (idKey) => {
-      setDeletedLocalKeys((prev) => (prev.includes(idKey) ? prev : [...prev, idKey]));
-      selectionFeature.actions.setSelectedKeys((prev) => prev.filter((k) => k !== idKey));
-    },
-    onLocalUpdate: (idKey, values) => {
-      setUpdatedLocalRows((prev) => ({
-        ...prev,
-        [idKey]: { ...(prev[idKey] ?? {}), ...values },
-      }));
-    },
+    onLocalDelete: handleLocalDelete,
+    onLocalUpdate: handleLocalUpdate,
   });
 
   const bulkFeature = skUseBulkActions<TData>({
@@ -675,14 +859,10 @@ export function skUseTable<
     resourceDefinition: activeDefinition,
     selectedRows: selectionFeature.state.selectedRows,
     selectedKeys: selectionFeature.state.selectedKeys,
-    rowKey,
+    rowKey: stableRowKey,
     onBulkDelete,
-    onLocalBulkDelete: (ids) => {
-      setDeletedLocalKeys((prev) => Array.from(new Set([...prev, ...ids])));
-    },
-    onKeepRejectedIds: (rejectedIds) => {
-      selectionFeature.actions.setSelectedKeys(rejectedIds);
-    },
+    onLocalBulkDelete: handleLocalBulkDelete,
+    onKeepRejectedIds: handleKeepRejectedIds,
   });
 
   const createFeature = skUseCreateRecord<TData>({
@@ -690,10 +870,38 @@ export function skUseTable<
     resource: isLocalMode ? undefined : resource,
     resourceDefinition: activeDefinition,
     onCreateRecord,
-    onLocalCreate: (values) => {
-      const next = { id: `local-${Date.now()}`, ...values } as unknown as TData;
-      setCreatedLocalRows((prev) => [next, ...prev]);
-    },
+    onLocalCreate: handleLocalCreate,
+  });
+
+  const importOpts = typeof stableRequestedFeatures?.import === "object" ? stableRequestedFeatures.import : undefined;
+  const importFeature = skUseImport<TData>({
+    enabled: resolved.features.import.enabled,
+    canCreate: resolved.importAccess?.canCreate ?? false,
+    canUpdate: resolved.importAccess?.canUpdate ?? false,
+    resource: isLocalMode ? undefined : resource,
+    resourceDefinition: activeDefinition,
+    columns: normalizedColumns,
+    localRows: localProcessed?.allFilteredRows ?? (EMPTY_LOCAL_ROWS as TData[]),
+    apiUrl,
+    getHeaders,
+    maxFileSizeBytes: importOpts?.maxFileSizeBytes,
+    maxRows: importOpts?.maxRows,
+    chunkSize: importOpts?.chunkSize,
+    isAr,
+    onLocalImport: handleLocalImport,
+  });
+
+  const bulkEditFeature = skUseBulkEdit<TData>({
+    enabled: resolved.features.bulkEdit.enabled,
+    resource: isLocalMode ? undefined : resource,
+    resourceDefinition: activeDefinition,
+    columns: normalizedColumns,
+    selectedKeys: selectionFeature.state.selectedKeys,
+    apiUrl,
+    getHeaders,
+    isAr,
+    onLocalBulkUpdate: handleLocalBulkUpdate,
+    onKeepRejectedIds: handleKeepRejectedIds,
   });
 
   const listErrorRetryAfter = !isLocalMode
@@ -729,6 +937,8 @@ export function skUseTable<
     rowActionsFeature,
     bulkFeature,
     createFeature,
+    importFeature,
+    bulkEditFeature,
     // Backward-compatible shortcuts
     visibleColumns: columnsFeature.state.visibleColumns,
     hiddenColumns: columnsFeature.state.hiddenColumns,
