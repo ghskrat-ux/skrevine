@@ -1,8 +1,10 @@
 /** Shared TypeScript contracts and types for the sk/table layer. */
 import type React from "react";
 import type { CrudFilter, CrudOperators, CrudSort, HttpError, LogicalFilter } from "@refinedev/core";
+import type { SkGeoOptions } from "../../media/geo/types";
 import type { SkMediaStorageConfig } from "../../media/types";
 import type { SkScanConfig } from "../../media/targets/types";
+import type { SkAiServerTaskDef } from "../../ai-assist/types";
 
 export type SkFieldType =
   | "string"
@@ -17,7 +19,8 @@ export type SkFieldType =
   | "barcode"
   | "audio"
   | "video"
-  | "signature";
+  | "signature"
+  | "location";
 
 export type SkContractOperator = "eq" | "ne" | "gt" | "gte" | "lt" | "lte" | "in" | "like";
 
@@ -48,6 +51,9 @@ export interface SkFieldDefinition {
   allowTextUrlImport?: boolean;
   storage?: SkMediaStorageConfig;
   scan?: SkScanConfig;
+  geo?: SkGeoOptions;
+  min?: number;
+  max?: number;
 }
 
 export interface SkResourceLimits {
@@ -65,6 +71,11 @@ export interface SkResourceDefinition {
   limits?: SkResourceLimits;
   primaryKey?: string;
   sensitiveFields?: string[];
+  ai_tasks?: SkAiServerTaskDef[];
+  table_settings?: {
+    features?: string[];
+    [key: string]: unknown;
+  };
 }
 
 export interface SkEnvelopeMeta {
@@ -156,7 +167,8 @@ export type SkFeatureKey =
   | "savedViews"
   | "persistence"
   | "import"
-  | "bulkEdit";
+  | "bulkEdit"
+  | "aiAssist";
 
 export type SkFeatureReason = "allowed" | "not_requested" | "no_permission" | "no_capable_fields";
 
@@ -251,7 +263,8 @@ export type SkCellType =
   | "barcode"
   | "audio"
   | "video"
-  | "signature";
+  | "signature"
+  | "location";
 
 export type SkBadgeColor = "emerald" | "amber" | "rose" | "sky" | "slate";
 
@@ -279,6 +292,7 @@ export interface SkCellOptions {
   uploadUrl?: string;
   storage?: SkMediaStorageConfig;
   scan?: SkScanConfig;
+  geo?: SkGeoOptions;
 }
 
 export type SkSelectionMode = "none" | "single" | "multiple";
@@ -309,6 +323,7 @@ export interface SkDataTableFeatures {
   savedViews?: boolean;
   import?: boolean | { maxFileSizeBytes?: number; maxRows?: number; chunkSize?: number };
   bulkEdit?: boolean;
+  aiAssist?: boolean;
 }
 
 export interface SkStorageAdapter {

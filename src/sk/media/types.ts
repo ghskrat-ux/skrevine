@@ -1,5 +1,6 @@
 /** Shared contracts and types for the sk/media field layer. */
 import type React from "react";
+import type { SkGeoOptions, SkLocationValue } from "./geo/types";
 
 export type SkMediaFieldType =
   | "file"
@@ -7,7 +8,8 @@ export type SkMediaFieldType =
   | "barcode"
   | "audio"
   | "video"
-  | "signature";
+  | "signature"
+  | "location";
 
 export type SkMediaFacingMode = "user" | "environment";
 
@@ -94,6 +96,7 @@ export interface SkMediaFieldOptions {
   };
   getHeaders?: () => Record<string, string>;
   onUpload?: SkMediaUploadHandler;
+  geo?: SkGeoOptions;
 }
 
 export type SkMediaUploadProgressCallback = (percent: number) => void;
@@ -117,6 +120,7 @@ export type SkMediaUploadHandler = (
 export type SkMediaFieldValue =
   | SkMediaValue
   | SkMediaValue[]
+  | SkLocationValue
   | string
   | null
   | undefined;
@@ -144,6 +148,7 @@ export const SK_MEDIA_TYPES: readonly SkMediaFieldType[] = [
   "audio",
   "video",
   "signature",
+  "location",
 ] as const;
 
 export const SK_NON_BULK_MEDIA_TYPES: readonly SkMediaFieldType[] = [
@@ -152,6 +157,7 @@ export const SK_NON_BULK_MEDIA_TYPES: readonly SkMediaFieldType[] = [
   "audio",
   "video",
   "signature",
+  "location",
 ] as const;
 
 export function skIsMediaFieldType(type: unknown): type is SkMediaFieldType {

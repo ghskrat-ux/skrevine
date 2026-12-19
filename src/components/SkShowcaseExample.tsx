@@ -238,6 +238,7 @@ const FEATURE_LABELS: Record<SkFeatureKey, { ar: string; en: string }> = {
   persistence: { ar: "الحفظ", en: "Persistence" },
   import: { ar: "الاستيراد", en: "Import" },
   bulkEdit: { ar: "التعديل الجماعي", en: "Bulk edit" },
+  aiAssist: { ar: "مساعد الذكاء", en: "AI Assist" },
 };
 
 /* ------------------------------- */
@@ -421,7 +422,7 @@ export const SkShowcaseExample: React.FC<{ isAr?: boolean }> = ({ isAr = true })
 
   /* ---------- 5) Media form ---------- */
   const [media, setMedia] = useState<Record<SkMediaFieldType, SkMediaFieldValue>>({
-    file: null, image: null, barcode: "", audio: null, video: null, signature: null,
+    file: null, image: null, barcode: "", audio: null, video: null, signature: null, location: null,
   });
   const [mediaError, setMediaError] = useState<SkMediaError | null>(null);
   const scanInputRef = useRef<HTMLInputElement | null>(null);

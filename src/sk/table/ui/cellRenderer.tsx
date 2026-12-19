@@ -1,6 +1,7 @@
 /** Automatic cell renderer supporting standard and lazy media cell types. */
 import React from "react";
-import { SkMediaCell, skIsMediaFieldType } from "../../media";
+import { MapPin } from "lucide-react";
+import { SkMediaCell, skFormatCoords, skIsMediaFieldType, skParseLocationValue, skSafeMapUrl } from "../../media";
 import type { SkBadgeColor, SkResponsiveColumn } from "../core/types";
 
 const BADGE_CLASSES: Record<SkBadgeColor, string> = {
@@ -109,6 +110,33 @@ export function renderSkCell<TData extends Record<string, any>>(
         >
           {opts.linkLabel ?? rawStr}
         </a>
+      );
+    }
+
+    case "location": {
+      const loc = skParseLocationValue(raw);
+      if (!loc) return <span className="text-slate-400">—</span>;
+      const mapUrl = skSafeMapUrl(loc);
+      const label = skFormatCoords(loc, 4);
+      const acc = loc.accuracy > 0 ? `±${Math.round(loc.accuracy)}${isAr ? "م" : "m"}` : "";
+      const content = (
+        <span className="inline-flex items-center gap-1 font-mono sk-text-xs tabular-nums whitespace-nowrap" dir="ltr">
+          <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-hidden="true" />
+          <span>{label}</span>
+          {acc && <span className="text-slate-500">({acc})</span>}
+        </span>
+      );
+      return mapUrl ? (
+        <a
+          href={mapUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sky-700 dark:text-sky-300 hover:underline"
+        >
+          {content}
+        </a>
+      ) : (
+        content
       );
     }
 

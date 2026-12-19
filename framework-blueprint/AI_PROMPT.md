@@ -24,7 +24,7 @@
      - `<SkDataTable />` مرّر له:
        - `columns` (مصفوفة `SkResponsiveColumn[]` مع `key, header, priority, cellType, cellOptions, render`)
        - `resource` (لربطه بالسيرفر عبر Refine) أو `data` (للوضع المحلي)
-       - `features`: `{ sorting, filters, search, pagination, selection: "multiple" | "single" | "none", columnPicker, density, export: ["csv", "xlsx"] | boolean, rowActions, create, savedViews, import, bulkEdit }`
+       - `features`: `{ sorting, filters, search, pagination, selection: "multiple" | "single" | "none", columnPicker, density, export: ["csv", "xlsx"] | boolean, rowActions, create, savedViews, import, bulkEdit, aiAssist }`
       - `toolbar`: `{ overflow: "auto" | "always" | "never", maxVisible?: number, actionPriorities?: Record<string, "primary" | "secondary" | "overflow"> }`
       - اختياري: `apiUrl`, `getHeaders`, `persistKey`, `includeTotal`, `columnFilters`, `onExportFile`, `isAr`
       - عند بناء جدول مخصص بالكامل استخدم `skUseTable({ ... })` واربط مخرجاته بـ `<SkResponsiveTable />`.
@@ -55,12 +55,12 @@
    - التحقق التلقائي من الصلاحيات (`/auth/me`) وحقول المورد (`/resources/:resource`) وإخفاء الحقول غير القابلة للقراءة/الحساسة.
    - التحديد المفرد والمتعدد، إجراءات الصف (عرض/تعديل كأيقونات مباشرة + حذف في قائمة `⋯`)، الإنشاء، الحذف الجماعي، التعديل الجماعي (`SkBulkEditModal`)، التصدير (`CSV/XLSX`)، والاستيراد من Excel/CSV بخطوات معالج (`SkImportWizard`)، وحفظ العروض والمظهر.
 
-4. الوسائط والحقول الخاصة (`src/sk/media/`):
-   - يدعم الإطار أنواع الحقول التالية مباشرة داخل الفورم والجدول: `file`، `image`، `barcode`، `audio`، `video`، `signature`.
+4. الوسائط والحقول الخاصة وتحديد الموقع (`src/sk/media/` و`src/sk/media/geo/`):
+   - يدعم الإطار أنواع الحقول التالية مباشرة داخل الفورم والجدول: `file`، `image`، `barcode`، `audio`، `video`، `signature`، `location`.
    - الاستيراد من الواجهة العامة فقط (`src/sk` أو `src/sk/media`):
-     - المكوّنات: `SkFileField`، `SkImageField`، `SkBarcodeField`، `SkAudioField`، `SkVideoField`، `SkSignatureField`، `SkScanButton`، `SkMediaCell`، `SkMediaPreview`، `SkUploadProgressBar`، `SkCameraSheet`، `SkMediaErrorBanner`.
+     - المكوّنات: `SkFileField`، `SkImageField`، `SkBarcodeField`، `SkAudioField`، `SkVideoField`، `SkSignatureField`، `SkLocationField`، `SkLocationButton`، `SkScanButton`، `SkMediaCell`، `SkMediaPreview`، `SkUploadProgressBar`، `SkCameraSheet`، `SkMediaErrorBanner`.
      - السجل والقدرات والمحوّلات: `skRegisterMediaField`، `skGetMediaFieldComponent`، `skHasMediaField`، `skDetectMediaCapabilities`، `skGetMediaAdapter`.
-     - الخطافات ومساعدات الوجهات: `skUseMediaPermissions`، `skUseMediaRecorder`، `skUseBarcodeScanner`، `skUseUpload`، `skUseScanTarget`، `skUseTableScanBinding`، `skResolveScanTarget`، `skSanitizeScannedValue`.
+     - الخطافات ومساعدات الوجهات والموقع: `skUseMediaPermissions`، `skUseMediaRecorder`، `skUseBarcodeScanner`، `skUseUpload`، `skUseGeolocation`، `skGetGeoAdapter`، `skUseScanTarget`، `skUseTableScanBinding`، `skResolveScanTarget`، `skSanitizeScannedValue`.
      - الأنواع: `SkMediaValue`، `SkMediaError`، `SkMediaFieldType`، `SkMediaFieldOptions`، `SkMediaStorageProvider`، `SkMediaStorageConfig`، `SkScanTargetType`، `SkScanMode`، `SkScanOnMatch`، `SkScanOnNoMatch`، `SkScanConfig`، `SkScanTargetConfig`.
    - بنية القيمة المخزّنة: للحقول الثنائية `{ url, name, mime, size, width?, height?, duration? }` (رفع أولاً ثم تخزين البيانات الوصفية فقط)، وللباركود نص خام (`string`).
    - خيارات الحقل من السيرفر (`cellOptions` / `fieldDefinition`): `accept`، `maxSizeMB`، `maxDurationSec`، `multiple`، `facing` (`"user" | "environment"`)، `scan`، `storage`.
@@ -69,7 +69,14 @@
    - قاعدة التوافق: تُستبعد الحقول الثنائية (`file`, `image`, `audio`, `video`, `signature`) من التعديل الجماعي واستيراد Excel (إلا إذا ضُبط `allowTextUrlImport: true` للاستيراد)، بينما يبقى `barcode` مسموحاً.
    - قاعدة الأداء والمكتبات: لا تُضف أي حزمة وسائط خارجية جديدة بدون مبرر واضح (لماذا لا تكفي APIs الأصلية، الإصدار، الصيانة والرخصة، حجم الحزمة)، واستخدم التحميل الكسول (`dynamic import` / `React.lazy`) للمكتبات الثقيلة ومحوّل Capacitor عند التشغيل الأصلي فقط.
 
-5. قاعدة الطلبات خارج الاستطاعة (مهم جداً):
+5. الاستعانة بالذكاء الاصطناعي (مسار نسخ/لصق — `src/sk/ai-assist/`):
+   - المكوّنات والدوال: `SkAiAssistButton`، `SkAiPromptForm`، `SkAiResponseWizard`، `skBuildPrompt`، `skExtractJson`، `skValidateAiResult`، `skBuildRepairPrompt`، `skApplyAiResult`، `skRegisterAiTask`، `skMergeAiTasks`، `skListAiTasks`.
+   - الوظائف المدمجة: `classify`، `translate`، `cleanData`، `extractFields`، `suggestParts`، بالإضافة إلى وظائف الخادم `ai_tasks`.
+   - تفعّل الميزة عبر `features={{ aiAssist: true }}` أو `table_settings.features: ["aiAssist"]` وتمر عبر `skResolveFeatures` (تتطلب صلاحية `edit` وحقولاً قابلة للكتابة غير حساسة).
+   - الأمان: رد الذكاء الاصطناعي مدخل غير موثوق يُعرض كنص خام فقط، ولا يُنفَّذ أي تعديل قبل المراجعة والتأكيد عبر `/batch` (UUIDv7).
+   - متطلب مستقبلي موثّق فقط (غير منفّذ): `AiLiveAdapter` لـ Gemini Live API برموز مؤقتة من الخادم.
+
+6. قاعدة الطلبات خارج الاستطاعة (مهم جداً):
    - إذا طلب المستخدم ميزة **خارج استطاعة الإضافة** (على سبيل المثال لا الحصر: تعديل الخلايا مباشرة داخل الجدول Inline Cell Editing، دمج خلايا أو رؤوس متعددة المستويات، جداول Pivot أو التجميع الشجري Tree/Grouping، سحب وإفلات لترتيب الصفوف، رسم مخططات بيانية داخل الجدول، تصدير PDF، أو تغيير بروتوكول الاستجابة عن عقد `api-contract.yaml v0.8.0`):
      1) **توقف فوراً ولا تعدّل أي ملف داخل `src/sk/` أو `node_modules/`** ولا تحاول ترقيع الإضافة أو إضافة منطق داخلي لها.
      2) **أظهر للمستخدم ملاحظة واضحة وصريحة** توضح أن الميزة المطلوبة خارج نطاق استطاعة إضافة `sk` الحالية، واذكر أقرب بديل مدعوم داخل الإضافة إن وجد (مثل: استخدام `SkRowEditModal` أو `SkBulkEditModal` بدلاً من التحرير المباشر في الخلية، أو استخدام `render` المخصص للعمود للعرض فقط).

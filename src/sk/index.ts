@@ -2,3 +2,4 @@
 export * from "./table";
 export * from "./ui";
 export * from "./media";
+export * from "./ai-assist";

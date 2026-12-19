@@ -14,9 +14,16 @@ import {
   Rows3,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
+import {
+  SkAiPromptForm,
+  SkAiResponseWizard,
+  skMergeAiTasks,
+  type SkAiTaskDef,
+} from "../../ai-assist";
 import { SkBulkActionsBar } from "../features/bulk";
 import { SkCreateModal } from "../features/create";
 import type { SkExportFilePayload } from "../features/export";
@@ -146,6 +153,8 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
 }: SkDataTableProps<TData>) {
   const t = useTranslate();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [aiDialogMode, setAiDialogMode] = useState<"closed" | "prompt" | "response">("closed");
+  const [aiActiveTask, setAiActiveTask] = useState<SkAiTaskDef<TData> | null>(null);
   const [viewDraftName, setViewDraftName] = useState("");
 
   const table = skUseTable<TData>({
@@ -207,6 +216,13 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
     bulkEditFeature,
     tableQuery,
   } = table;
+
+  const aiTasks = useMemo(
+    () => skMergeAiTasks(table.resourceDefinition?.ai_tasks) as SkAiTaskDef<TData>[],
+    [table.resourceDefinition?.ai_tasks]
+  );
+  const aiAssistEnabled =
+    resolvedFeatures.features.aiAssist.enabled && aiTasks.length > 0 && displayedRows.length > 0;
 
   const onResolvedFeaturesRef = useRef(onResolvedFeatures);
   onResolvedFeaturesRef.current = onResolvedFeatures;
@@ -313,6 +329,14 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         disabledReason: exportDisabledReason,
         onSelect: () => void exportFeature.actions.startExport(fmt),
       })),
+      {
+        id: "ai-assist",
+        label: t("sk.aiAssist.button", undefined, isAr ? "الاستعانة بالذكاء الاصطناعي" : "AI Assist"),
+        icon: <Sparkles className="w-3.5 h-3.5 text-violet-600" />,
+        priority: "secondary",
+        visible: aiAssistEnabled,
+        onSelect: () => setAiDialogMode("prompt"),
+      },
     ];
 
     const orderedColMap = new Map(columnsFeature.state.readableColumns.map((c) => [c.key, c]));
@@ -617,6 +641,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
     columnsFeature.state.hiddenByUser,
     columnsFeature.state.orderedColumnKeys,
     columnsFeature.state.readableColumns,
+    aiAssistEnabled,
     createFeature.actions.open,
     createFeature.enabled,
     densityFeature.actions,
@@ -857,6 +882,47 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
         resourceDefinition={table.resourceDefinition}
         isAr={isAr}
       />
+
+      {aiAssistEnabled && (
+        <SkAiPromptForm<TData>
+          isOpen={aiDialogMode === "prompt"}
+          tasks={aiTasks}
+          selectedTaskId={aiActiveTask?.id}
+          onSelectTaskId={(id) => setAiActiveTask(aiTasks.find((t) => t.id === id) ?? null)}
+          visibleRows={displayedRows}
+          selectedRows={selectionFeature.state.selectedRows}
+          columns={columnsFeature.state.readableColumns}
+          resourceDefinition={table.resourceDefinition}
+          isAr={isAr}
+          onClose={() => setAiDialogMode("closed")}
+          onProceedToPaste={(task) => {
+            setAiActiveTask(task);
+            setAiDialogMode("response");
+          }}
+        />
+      )}
+
+      {aiAssistEnabled && (aiActiveTask ?? aiTasks[0]) && (
+        <SkAiResponseWizard<TData>
+          isOpen={aiDialogMode === "response"}
+          task={aiActiveTask ?? aiTasks[0]}
+          existingRows={displayedRows}
+          columns={columnsFeature.state.readableColumns}
+          resource={isLocalMode ? undefined : resource}
+          apiUrl={apiUrl}
+          getHeaders={getHeaders}
+          resourceDefinition={table.resourceDefinition}
+          allowedWritableFields={resolvedFeatures.writableFields}
+          canCreate={isLocalMode || resolvedFeatures.features.create.enabled || Boolean(resolvedFeatures.importAccess?.canCreate)}
+          canUpdate={isLocalMode || resolvedFeatures.features.aiAssist.enabled}
+          isAr={isAr}
+          onApplied={() => {
+            if (!isLocalMode) void tableQuery.refetch();
+          }}
+          onBackToPrompt={() => setAiDialogMode("prompt")}
+          onClose={() => setAiDialogMode("closed")}
+        />
+      )}
     </>
   );
 }

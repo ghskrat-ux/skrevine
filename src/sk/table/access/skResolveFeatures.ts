@@ -41,6 +41,7 @@ const DEFAULT_REQUESTED: Required<SkDataTableFeatures> = {
   savedViews: true,
   import: false,
   bulkEdit: false,
+  aiAssist: false,
 };
 
 function makeFeature(enabled: boolean, reason: SkResolvedFeature["reason"]): SkResolvedFeature {
@@ -186,6 +187,19 @@ export function skResolveFeatures<TData = Record<string, any>>({
     ? makeFeature(false, "no_capable_fields")
     : makeFeature(true, "allowed");
 
+  const serverFeatures = resourceDefinition?.table_settings?.features;
+  const aiAssistRequested =
+    Boolean(req.aiAssist) ||
+    (Array.isArray(serverFeatures) && serverFeatures.includes("aiAssist"));
+  const canAiAssistPerm = permissionMap?.aiAssist ? hasPerm("aiAssist") : canEdit;
+  const aiAssistFeature = !aiAssistRequested
+    ? makeFeature(false, "not_requested")
+    : !canAiAssistPerm
+    ? makeFeature(false, "no_permission")
+    : nonSensitiveWritableFields.length === 0
+    ? makeFeature(false, "no_capable_fields")
+    : makeFeature(true, "allowed");
+
   const hasAnyBulkAction = canDelete || exportEnabled || bulkEditFeature.enabled;
   const selectionRequested = Boolean(req.selection && req.selection !== "none");
   const selectionFeature = !selectionRequested
@@ -251,6 +265,7 @@ export function skResolveFeatures<TData = Record<string, any>>({
     persistence: persistenceFeature,
     import: importFeature,
     bulkEdit: bulkEditFeature,
+    aiAssist: aiAssistFeature,
   };
 
   return {

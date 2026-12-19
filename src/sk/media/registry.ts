@@ -3,6 +3,7 @@ import { SkAudioField } from "./fields/SkAudioField";
 import { SkBarcodeField } from "./fields/SkBarcodeField";
 import { SkFileField } from "./fields/SkFileField";
 import { SkImageField } from "./fields/SkImageField";
+import { SkLocationField } from "./geo/SkLocationField";
 import { SkSignatureField } from "./fields/SkSignatureField";
 import { SkVideoField } from "./fields/SkVideoField";
 import type { SkMediaFieldComponent } from "./types";
@@ -14,6 +15,7 @@ const fieldRegistry = new Map<string, SkMediaFieldComponent>([
   ["audio", SkAudioField],
   ["video", SkVideoField],
   ["signature", SkSignatureField],
+  ["location", SkLocationField],
 ]);
 
 export function skRegisterMediaField(type: string, component: SkMediaFieldComponent): void {

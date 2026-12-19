@@ -12,6 +12,7 @@
 | `"video"` | تسجيل أو ملف فيديو | `SkMediaValue` | مستبعد | مستبعد* |
 | `"signature"` | توقيع بخط اليد (PNG) | `SkMediaValue` | مستبعد | مستبعد* |
 | `"barcode"` | باركود / رمز QR | `string` (نص خام) | مسموح | مسموح |
+| `"location"` | موقع جغرافي (GPS) | `SkLocationValue` (`{ lat, lng, accuracy, timestamp }`) | مستبعد | مستبعد |
 
 \* يمكن السماح باستيراد رابط نصي لحقل وسائط في معالج Excel فقط عند تعيين `allowTextUrlImport: true` في تعريف الحقل. يبقى الحقل مستبعداً من التعديل الجماعي في جميع الأحوال.
 
@@ -55,6 +56,7 @@
 | `allowTextUrlImport` | `boolean` | `false` | السماح بربط عمود نصي كرابط أثناء استيراد Excel فقط. |
 | `scan` | `object` (`SkScanConfig`) | `undefined` | تهيئة وجهة المسح وسلوكه (انظر القسم 5). |
 | `storage` | `object` (`SkMediaStorageConfig`) | `undefined` | تهيئة مزوّد التخزين والمسار وصلاحية الوصول والحد الأقصى (انظر القسم 6). |
+| `geo` | `object` (`SkGeoOptions`) | `{ enableHighAccuracy: false, timeout: 10000, maximumAge: 60000, watch: false }` | خيارات تحديد الموقع الجغرافي لحقول `location` (انظر القسم 7). |
 
 ## 4. مثال لرسالة `table_columns` من السيرفر
 
@@ -166,6 +168,54 @@
 }
 ```
 
+## 7. حقل تحديد الموقع الجغرافي (`location` / `geo`)
+
+يُخزَّن الموقع الجغرافي في الصف ككائن رقمي فقط:
+
+```json
+{
+  "lat": 24.7136,
+  "lng": 46.6753,
+  "accuracy": 18,
+  "timestamp": 1766170000000
+}
+```
+
+خيارات `geo` المدعومة:
+- `enableHighAccuracy` (افتراضي `false`)
+- `timeout` بالمللي ثانية (افتراضي `10000`)
+- `maximumAge` بالمللي ثانية (افتراضي `60000`)
+- `watch` (افتراضي `false` — لا تتبّع في الخلفية)
+
+عند رفض الإذن أو العمل على `HTTP` غير آمن أو حظر `Permissions-Policy` أو انتهاء المهلة، يعرض المكوّن رسالة واضحة ويفتح بديل الإدخال اليدوي للإحداثيات.
+
+## 8. وظائف الذكاء الاصطناعي الإضافية (`ai_tasks` و`table_settings.features`)
+
+يمكن للخادم تعريف وظائف إضافية لمسار النسخ/اللصق (`src/sk/ai-assist/`) داخل تعريف المورد المسطّح، وتفعيل الميزة عبر `table_settings.features`:
+
+```json
+{
+  "table_settings": {
+    "features": ["aiAssist"]
+  },
+  "ai_tasks": [
+    {
+      "id": "classifyPriority",
+      "label": "تصنيف الأولوية",
+      "template": "صنّف كل سجل إلى low أو normal أو high اعتماداً على العنوان والمحتوى.",
+      "mode": "update",
+      "responseSchema": {
+        "priority": { "type": "enum", "values": ["low", "normal", "high"], "required": true }
+      }
+    }
+  ]
+}
+```
+
+- `mode`: `"update" | "create" | "both"`.
+- تمر الميزة عبر `skResolveFeatures` وتتطلب صلاحية `edit`/`update` على الأقل مع وجود حقول قابلة للكتابة غير حساسة.
+- لا يُرسل أي شيء للخادم إلا بعد المراجعة والضغط على «تأكيد التنفيذ» عبر `POST /batch`.
+
 ## 6. تهيئة موقع التخزين (`storage`)
 
 يُحفظ في الصف دائماً مرجع البيانات الوصفية فقط (`{ url, name, mime, size, width?, height?, duration? }`). **الخادم هو المسؤول الوحيد عن حساب المسار النهائي والتحقق من نوع الملف وحجمه وصلاحيات المستخدم.**
@@ -197,4 +247,52 @@
   }
 }
 ```
+
+## 7. حقل تحديد الموقع الجغرافي (`location` / `geo`)
+
+يُخزَّن الموقع الجغرافي في الصف ككائن رقمي فقط:
+
+```json
+{
+  "lat": 24.7136,
+  "lng": 46.6753,
+  "accuracy": 18,
+  "timestamp": 1766170000000
+}
+```
+
+خيارات `geo` المدعومة:
+- `enableHighAccuracy` (افتراضي `false`)
+- `timeout` بالمللي ثانية (افتراضي `10000`)
+- `maximumAge` بالمللي ثانية (افتراضي `60000`)
+- `watch` (افتراضي `false` — لا تتبّع في الخلفية)
+
+عند رفض الإذن أو العمل على `HTTP` غير آمن أو حظر `Permissions-Policy` أو انتهاء المهلة، يعرض المكوّن رسالة واضحة ويفتح بديل الإدخال اليدوي للإحداثيات.
+
+## 8. وظائف الذكاء الاصطناعي الإضافية (`ai_tasks` و`table_settings.features`)
+
+يمكن للخادم تعريف وظائف إضافية لمسار النسخ/اللصق (`src/sk/ai-assist/`) داخل تعريف المورد المسطّح، وتفعيل الميزة عبر `table_settings.features`:
+
+```json
+{
+  "table_settings": {
+    "features": ["aiAssist"]
+  },
+  "ai_tasks": [
+    {
+      "id": "classifyPriority",
+      "label": "تصنيف الأولوية",
+      "template": "صنّف كل سجل إلى low أو normal أو high اعتماداً على العنوان والمحتوى.",
+      "mode": "update",
+      "responseSchema": {
+        "priority": { "type": "enum", "values": ["low", "normal", "high"], "required": true }
+      }
+    }
+  ]
+}
+```
+
+- `mode`: `"update" | "create" | "both"`.
+- تمر الميزة عبر `skResolveFeatures` وتتطلب صلاحية `edit`/`update` على الأقل مع وجود حقول قابلة للكتابة غير حساسة.
+- لا يُرسل أي شيء للخادم إلا بعد المراجعة والضغط على «تأكيد التنفيذ» عبر `POST /batch`.
 

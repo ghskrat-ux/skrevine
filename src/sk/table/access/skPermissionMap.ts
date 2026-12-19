@@ -9,6 +9,7 @@ export const DEFAULT_SK_PERMISSION_OPS: Record<string, string> = {
   delete: "delete",
   export: "export",
   bulkEdit: "edit",
+  aiAssist: "edit",
 };
 
 export function skResolvePermissionName(

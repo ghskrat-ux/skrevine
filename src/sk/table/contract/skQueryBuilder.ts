@@ -17,6 +17,7 @@ export const CONTRACT_OPERATORS_BY_FIELD_TYPE: Record<SkFieldType, SkContractOpe
   audio: [],
   video: [],
   signature: [],
+  location: [],
 };
 
 const PASSTHROUGH_OPS = new Set<SkContractOperator>([

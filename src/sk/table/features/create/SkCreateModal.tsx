@@ -148,6 +148,7 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
                           uploadUrl: def?.storage?.uploadUrl ?? col.cellOptions?.storage?.uploadUrl ?? col.cellOptions?.uploadUrl,
                           storage: def?.storage ?? col.cellOptions?.storage,
                           scan: def?.scan ?? col.cellOptions?.scan,
+                          geo: def?.geo ?? col.cellOptions?.geo,
                         }}
                       />
                     );

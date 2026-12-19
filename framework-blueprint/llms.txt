@@ -15,7 +15,7 @@
    - `skUseAccess`, `skCan`, `skResolvePermissionName`, `skResolveFeatures`, `skUseResourceDefinition`
 
 2) Full Table Component & Composite Hook:
-   - `<SkDataTable columns={...} resource="..." features={{ sorting, filters, search, pagination, selection, columnPicker, density, export, rowActions, create, savedViews, import, bulkEdit }} toolbar={{ overflow: "auto" | "always" | "never", maxVisible, actionPriorities }} />`
+   - `<SkDataTable columns={...} resource="..." features={{ sorting, filters, search, pagination, selection, columnPicker, density, export, rowActions, create, savedViews, import, bulkEdit, aiAssist }} toolbar={{ overflow: "auto" | "always" | "never", maxVisible, actionPriorities }} />`
    - وضع محلي بدون سيرفر: `<SkDataTable columns={...} data={...} />`
    - جدول مخصص بالكامل: `skUseTable(...)` + `<SkResponsiveTable ... />` + `<SkRowShowModal />`
    - الأنواع الأساسية للجدول والصلاحيات: `SkDataTableProps`, `SkDataTableFeatures`, `SkResponsiveColumn`, `SkResourceDefinition`, `SkEffectiveAccess`, `SkResolvedFeaturesResult`
@@ -44,8 +44,10 @@
    - `<SkFontScaleControl />`, `SK_FONT_SCALE_OPTIONS` (accessible header dropdown for `--sk-font-scale`: 0.9 / 1 / 1.15 / 1.3, min 44px touch targets)
    - Rule: أحجام الخطوط تُستخدم عبر متغيرات --sk-text-* فقط، ولا تُستخدم أحجام ثابتة بالبكسل إلا في حالات موثّقة (`.sk-text-xs`..`.sk-text-2xl`, `--sk-text-xs`..`--sk-text-2xl`).
 
-5) Media & Special Input Fields (`src/sk/media`, re-exported from `src/sk`):
-   - Supported types: `file`, `image`, `barcode`, `audio`, `video`, `signature`.
+5) Media, Geolocation & Special Input Fields (`src/sk/media`, `src/sk/media/geo`, re-exported from `src/sk`):
+   - Supported types: `file`, `image`, `barcode`, `audio`, `video`, `signature`, `location`.
+   - Geolocation (`location`): `skUseGeolocation`, `SkLocationField`, `SkLocationButton`, `skGetGeoAdapter` (`web` + optional `capacitor` `@capacitor/geolocation`), value `{ lat, lng, accuracy, timestamp }`, options `geo: { enableHighAccuracy, timeout, maximumAge, watch }`.
+   - AI Assist (`src/sk/ai-assist`): copy/paste workflow ONLY (no client API keys) — `SkAiAssistButton`, `SkAiPromptForm`, `SkAiResponseWizard`, `skBuildPrompt`, `skExtractJson`, `skValidateAiResult`, `skBuildRepairPrompt`, `skApplyAiResult`, `skRegisterAiTask`, `skMergeAiTasks`; built-in tasks: `classify`, `translate`, `cleanData`, `extractFields`, `suggestParts`; server extension: `ai_tasks` + `table_settings.features: ["aiAssist"]`. Future stub only: `AiLiveAdapter`.
    - Stored value: `{ url, name, mime, size, width?, height?, duration? }` (upload first, store metadata only); `barcode` stores raw text string.
    - Supported server/column options: `accept`, `maxSizeMB`, `maxDurationSec`, `multiple`, `facing` (`"user" | "environment"`), `uploadUrl`, `allowTextUrlImport`, `scan`, `storage`.
    - Configurable scan targets (`src/sk/media/targets/`): `SkScanButton`, `skUseScanTarget`, `skUseTableScanBinding`, `skResolveScanTarget`, `skSanitizeScannedValue`.
@@ -131,7 +133,8 @@ import { SkDataTable, SkSearchInput, skUseTableScanBinding } from "./sk";
 
 [Structure Overview (Do Not Edit Internals)]
 - `src/sk/table/`: `index.ts` (public barrel), `core/`, `ui/`, `toolbar/`, `contract/`, `access/`, `features/` (`sorting`, `filters`, `search`, `pagination`, `selection`, `rowActions`, `bulk`, `create`, `export`, `columns`, `density`, `savedViews`, `persistence`), `import/`, `bulkEdit/`.
-- `src/sk/media/`: `index.ts`, `types.ts`, `registry.ts`, `capabilities.ts`, `adapters/`, `fields/`, `hooks/`, `targets/` (`types.ts`, `resolveTarget.ts`, `skUseScanTarget.ts`, `SkScanButton.tsx`), `utils/`, `ui/`, `__tests__/`, `README.md`.
+- `src/sk/media/`: `index.ts`, `types.ts`, `registry.ts`, `capabilities.ts`, `adapters/`, `fields/`, `geo/` (`adapters/`, `skUseGeolocation.ts`, `SkLocationButton.tsx`, `SkLocationField.tsx`, `README.md`), `hooks/`, `targets/` (`types.ts`, `resolveTarget.ts`, `skUseScanTarget.ts`, `SkScanButton.tsx`), `utils/`, `ui/`, `__tests__/`, `README.md`.
+- `src/sk/ai-assist/`: `index.ts`, `types.ts`, `registry.ts`, `tasks/`, `skBuildPrompt.ts`, `skExtractJson.ts`, `skValidateAiResult.ts`, `skApplyAiResult.ts`, `SkAiAssistButton.tsx`, `SkAiPromptForm.tsx`, `SkAiResponseWizard.tsx`, `__tests__/`, `README.md`.
 - `framework-blueprint/AI_PROMPT.md`: ready-to-copy AI prompt enforcing public API usage and out-of-scope guardrail.
 - `framework-blueprint/SERVER_MESSAGE_CONTRACT.md`: server `table_columns` media types, `SkMediaValue` shape, and options contract.
 - `framework-blueprint/api-contract.yaml`: v0.8.0 envelope and non-breaking upload endpoints (`/uploads`, `/uploads/presign`).

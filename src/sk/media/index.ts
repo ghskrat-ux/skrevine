@@ -20,3 +20,4 @@ export * from "./fields/SkAudioField";
 export * from "./fields/SkVideoField";
 export * from "./fields/SkSignatureField";
 export * from "./targets";
+export * from "./geo";
