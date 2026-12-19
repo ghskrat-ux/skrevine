@@ -1,6 +1,7 @@
 /** Create record modal omitting read-only fields and surfacing field/429 errors. */
 import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { skGetMediaFieldComponent, type SkMediaFieldValue } from "../../../media";
 import type { SkResourceDefinition, SkResponsiveColumn } from "../../core/types";
 
 export interface SkCreateModalProps<TData extends Record<string, any> = Record<string, any>> {
@@ -125,43 +126,76 @@ export function SkCreateModal<TData extends Record<string, any> = Record<string,
                   {def?.required && <span className="text-rose-600 ms-1">*</span>}
                 </label>
 
-                {def?.options && def.options.length > 0 ? (
-                  <select
-                    value={String(val ?? "")}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, [col.key]: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
-                  >
-                    {def.options.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {isAr ? opt.label : opt.labelEn ?? opt.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : def?.type === "bool" || col.cellType === "boolean" ? (
-                  <label className="inline-flex items-center gap-2 sk-text-xs text-slate-700">
+                {(() => {
+                  const mediaType = def?.type ?? col.cellType;
+                  const MediaField = skGetMediaFieldComponent(mediaType);
+                  if (MediaField) {
+                    return (
+                      <MediaField
+                        name={col.key}
+                        label={col.header}
+                        value={val as SkMediaFieldValue}
+                        onChange={(next) => setDraft((prev) => ({ ...prev, [col.key]: next }))}
+                        disabled={isSubmitting}
+                        required={def?.required}
+                        isAr={isAr}
+                        options={{
+                          accept: def?.accept ?? col.cellOptions?.accept,
+                          maxSizeMB: def?.storage?.maxSizeMB ?? col.cellOptions?.storage?.maxSizeMB ?? def?.maxSizeMB ?? col.cellOptions?.maxSizeMB,
+                          maxDurationSec: def?.maxDurationSec ?? col.cellOptions?.maxDurationSec,
+                          multiple: def?.multiple ?? col.cellOptions?.multiple,
+                          facing: def?.facing ?? col.cellOptions?.facing,
+                          uploadUrl: def?.storage?.uploadUrl ?? col.cellOptions?.storage?.uploadUrl ?? col.cellOptions?.uploadUrl,
+                          storage: def?.storage ?? col.cellOptions?.storage,
+                          scan: def?.scan ?? col.cellOptions?.scan,
+                        }}
+                      />
+                    );
+                  }
+                  if (def?.options && def.options.length > 0) {
+                    return (
+                      <select
+                        value={String(val ?? "")}
+                        onChange={(e) => setDraft((prev) => ({ ...prev, [col.key]: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
+                      >
+                        {def.options.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {isAr ? opt.label : opt.labelEn ?? opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  }
+                  if (def?.type === "bool" || col.cellType === "boolean") {
+                    return (
+                      <label className="inline-flex items-center gap-2 sk-text-xs text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(val)}
+                          onChange={(e) => setDraft((prev) => ({ ...prev, [col.key]: e.target.checked }))}
+                        />
+                        <span>{isAr ? "مفعّل" : "Enabled"}</span>
+                      </label>
+                    );
+                  }
+                  return (
                     <input
-                      type="checkbox"
-                      checked={Boolean(val)}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, [col.key]: e.target.checked }))}
+                      type={def?.type === "int" || def?.type === "decimal" || col.cellType === "number" ? "number" : "text"}
+                      value={val === undefined || val === null ? "" : String(val)}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          [col.key]:
+                            def?.type === "int" || def?.type === "decimal" || col.cellType === "number"
+                              ? Number(e.target.value)
+                              : e.target.value,
+                        }))
+                      }
+                      className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
                     />
-                    <span>{isAr ? "مفعّل" : "Enabled"}</span>
-                  </label>
-                ) : (
-                  <input
-                    type={def?.type === "int" || def?.type === "decimal" || col.cellType === "number" ? "number" : "text"}
-                    value={val === undefined || val === null ? "" : String(val)}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        [col.key]:
-                          def?.type === "int" || def?.type === "decimal" || col.cellType === "number"
-                            ? Number(e.target.value)
-                            : e.target.value,
-                      }))
-                    }
-                    className="w-full px-2.5 py-1.5 sk-text-xs bg-white border border-slate-200 rounded-md"
-                  />
-                )}
+                  );
+                })()}
 
                 {errMsg && (
                   <p className="sk-text-xs text-rose-600">

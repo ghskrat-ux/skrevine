@@ -1,4 +1,5 @@
 /** Builds sanitized bulk update patches containing only toggled writable fields. */
+import { SK_NON_BULK_MEDIA_TYPES } from "../../media/types";
 import { skIsFieldWritable } from "../contract/skResourceDefinition";
 import type { SkResourceDefinition } from "../core/types";
 import type { SkImportWritableField } from "../import/types";
@@ -21,6 +22,10 @@ export function skBuildBulkPatch({
 
   for (const field of writableFields) {
     if (field.key === primaryKey || field.key === "id") continue;
+    if ((SK_NON_BULK_MEDIA_TYPES as readonly string[]).includes(field.type)) continue;
+    if (field.cellType && (SK_NON_BULK_MEDIA_TYPES as readonly string[]).includes(field.cellType)) {
+      continue;
+    }
     const def = resourceDefinition?.fields[field.key];
     if (def) {
       if (!skIsFieldWritable(def)) continue;

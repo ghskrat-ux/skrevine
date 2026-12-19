@@ -1,8 +1,23 @@
 /** Shared TypeScript contracts and types for the sk/table layer. */
 import type React from "react";
 import type { CrudFilter, CrudOperators, CrudSort, HttpError, LogicalFilter } from "@refinedev/core";
+import type { SkMediaStorageConfig } from "../../media/types";
+import type { SkScanConfig } from "../../media/targets/types";
 
-export type SkFieldType = "string" | "int" | "decimal" | "date" | "datetime" | "bool" | "uuid";
+export type SkFieldType =
+  | "string"
+  | "int"
+  | "decimal"
+  | "date"
+  | "datetime"
+  | "bool"
+  | "uuid"
+  | "file"
+  | "image"
+  | "barcode"
+  | "audio"
+  | "video"
+  | "signature";
 
 export type SkContractOperator = "eq" | "ne" | "gt" | "gte" | "lt" | "lte" | "in" | "like";
 
@@ -25,6 +40,14 @@ export interface SkFieldDefinition {
   sensitive?: boolean;
   required?: boolean;
   options?: SkFilterOption[];
+  accept?: string | string[];
+  maxSizeMB?: number;
+  maxDurationSec?: number;
+  multiple?: boolean;
+  facing?: "user" | "environment";
+  allowTextUrlImport?: boolean;
+  storage?: SkMediaStorageConfig;
+  scan?: SkScanConfig;
 }
 
 export interface SkResourceLimits {
@@ -192,6 +215,7 @@ export interface SkColumnFilterConfig {
   placeholder?: string;
   options?: SkFilterOption[];
   allowOperatorSwitch?: boolean;
+  scan?: boolean | SkScanConfig;
 }
 
 export type SkFiltersSchema = Record<string, SkColumnFilterConfig>;
@@ -222,7 +246,12 @@ export type SkCellType =
   | "badge"
   | "boolean"
   | "link"
-  | "image";
+  | "image"
+  | "file"
+  | "barcode"
+  | "audio"
+  | "video"
+  | "signature";
 
 export type SkBadgeColor = "emerald" | "amber" | "rose" | "sky" | "slate";
 
@@ -242,6 +271,14 @@ export interface SkCellOptions {
   imageAltField?: string;
   trueLabel?: string;
   falseLabel?: string;
+  accept?: string | string[];
+  maxSizeMB?: number;
+  maxDurationSec?: number;
+  multiple?: boolean;
+  facing?: "user" | "environment";
+  uploadUrl?: string;
+  storage?: SkMediaStorageConfig;
+  scan?: SkScanConfig;
 }
 
 export type SkSelectionMode = "none" | "single" | "multiple";

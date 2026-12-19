@@ -54,7 +54,20 @@
    - التحقق التلقائي من الصلاحيات (`/auth/me`) وحقول المورد (`/resources/:resource`) وإخفاء الحقول غير القابلة للقراءة/الحساسة.
    - التحديد المفرد والمتعدد، إجراءات الصف (عرض/تعديل كأيقونات مباشرة + حذف في قائمة `⋯`)، الإنشاء، الحذف الجماعي، التعديل الجماعي (`SkBulkEditModal`)، التصدير (`CSV/XLSX`)، والاستيراد من Excel/CSV بخطوات معالج (`SkImportWizard`)، وحفظ العروض والمظهر.
 
-4. قاعدة الطلبات خارج الاستطاعة (مهم جداً):
+4. الوسائط والحقول الخاصة (`src/sk/media/`):
+   - يدعم الإطار أنواع الحقول التالية مباشرة داخل الفورم والجدول: `file`، `image`، `barcode`، `audio`، `video`، `signature`.
+   - الاستيراد من الواجهة العامة فقط (`src/sk` أو `src/sk/media`):
+     - المكوّنات: `SkFileField`، `SkImageField`، `SkBarcodeField`، `SkAudioField`، `SkVideoField`، `SkSignatureField`، `SkMediaCell`، `SkMediaPreview`، `SkUploadProgressBar`، `SkCameraSheet`، `SkMediaError`.
+     - السجل والقدرات والمحوّلات: `skRegisterMediaField`، `skGetMediaFieldComponent`، `skHasMediaField`، `skDetectMediaCapabilities`، `skGetMediaAdapter`.
+     - الخطافات: `skUseMediaPermissions`، `skUseMediaRecorder`، `skUseBarcodeScanner`، `skUseUpload`.
+   - بنية القيمة المخزّنة: للحقول الثنائية `{ url, name, mime, size, width?, height?, duration? }` (رفع أولاً ثم تخزين البيانات الوصفية فقط)، وللباركود نص خام (`string`).
+   - خيارات الحقل من السيرفر (`cellOptions` / `fieldDefinition`): `accept`، `maxSizeMB`، `maxDurationSec`، `multiple`، `facing` (`"user" | "environment"`)، `scan`، `storage`.
+   - وجهات المسح القابلة للتهيئة (`src/sk/media/targets/`): `SkScanButton` و`skUseScanTarget` و`skUseTableScanBinding` تدعم `type: "field" | "search" | "columnFilter" | "lookup" | "addRow" | "callback"` مع `targetRef`/`targetKey` و`mode: "replace" | "append"` و`continuous` و`formats` و`onMatch: "openRow" | "select" | "focus" | "none"` و`onNoMatch: "none" | "alert" | "createRow"`. يتم تنظيف القيمة (`trim`) وعدم تنفيذها أو عرضها كـ HTML.
+   - تهيئة التخزين (`storage`): `provider: "server" | "signedUrl" | "inline"`، `uploadUrl`، `pathTemplate`، `access: "public" | "private"`، `maxSizeMB`. الخادم يحسب المسار النهائي ويتحقق من النوع والحجم والصلاحيات، ويُحفظ في الصف مرجع فقط.
+   - قاعدة التوافق: تُستبعد الحقول الثنائية (`file`, `image`, `audio`, `video`, `signature`) من التعديل الجماعي واستيراد Excel (إلا إذا ضُبط `allowTextUrlImport: true` للاستيراد)، بينما يبقى `barcode` مسموحاً.
+   - قاعدة الأداء والمكتبات: لا تُضف أي حزمة وسائط خارجية جديدة بدون مبرر واضح (لماذا لا تكفي APIs الأصلية، الإصدار، الصيانة والرخصة، حجم الحزمة)، واستخدم التحميل الكسول (`dynamic import` / `React.lazy`) للمكتبات الثقيلة ومحوّل Capacitor عند التشغيل الأصلي فقط.
+
+5. قاعدة الطلبات خارج الاستطاعة (مهم جداً):
    - إذا طلب المستخدم ميزة **خارج استطاعة الإضافة** (على سبيل المثال لا الحصر: تعديل الخلايا مباشرة داخل الجدول Inline Cell Editing، دمج خلايا أو رؤوس متعددة المستويات، جداول Pivot أو التجميع الشجري Tree/Grouping، سحب وإفلات لترتيب الصفوف، رسم مخططات بيانية داخل الجدول، تصدير PDF، أو تغيير بروتوكول الاستجابة عن عقد `api-contract.yaml v0.8.0`):
      1) **توقف فوراً ولا تعدّل أي ملف داخل `src/sk/` أو `node_modules/`** ولا تحاول ترقيع الإضافة أو إضافة منطق داخلي لها.
      2) **أظهر للمستخدم ملاحظة واضحة وصريحة** توضح أن الميزة المطلوبة خارج نطاق استطاعة إضافة `sk` الحالية، واذكر أقرب بديل مدعوم داخل الإضافة إن وجد (مثل: استخدام `SkRowEditModal` أو `SkBulkEditModal` بدلاً من التحرير المباشر في الخلية، أو استخدام `render` المخصص للعمود للعرض فقط).

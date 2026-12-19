@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, Filter, RotateCcw, X } from "lucide-react";
+import { SkScanButton, type SkScanConfig, type SkScanTargetConfig } from "../../../media/targets";
 import type { SkColumnFilterConfig, SkFilterOperator, SkUseFiltersReturn } from "../../core/types";
 import { getAllowedOperatorsForType, getDefaultOperatorForType } from "./skUseFilters";
 
@@ -212,6 +213,17 @@ export const SkColumnFilterInput: React.FC<CellInputProps> = ({
 
   const inputType = config.type === "number" ? "number" : config.type === "date" ? "date" : "text";
   const strValue = state?.value === undefined || state?.value === null ? "" : String(state.value);
+  const scanConfig: SkScanConfig | undefined =
+    config.scan === true ? {} : config.scan && typeof config.scan === "object" ? config.scan : undefined;
+  const scanTarget: SkScanTargetConfig | undefined = scanConfig
+    ? {
+        type: "columnFilter",
+        targetKey: field,
+        ...scanConfig,
+        getCurrentValue: () => strValue,
+        onSetValue: (next) => skFilters.setColumnFilter(field, next, currentOperator),
+      }
+    : undefined;
 
   return (
     <div className="flex items-center gap-1 w-full min-w-0">
@@ -253,6 +265,7 @@ export const SkColumnFilterInput: React.FC<CellInputProps> = ({
           </button>
         )}
       </div>
+      {scanTarget && <SkScanButton target={scanTarget} isAr={isAr} compact />}
     </div>
   );
 };

@@ -1,6 +1,6 @@
-/** Automatic cell renderer supporting text, number, currency, date, badge, boolean, link, image. */
-import React, { useState } from "react";
-import { Image as ImageIcon } from "lucide-react";
+/** Automatic cell renderer supporting standard and lazy media cell types. */
+import React from "react";
+import { SkMediaCell, skIsMediaFieldType } from "../../media";
 import type { SkBadgeColor, SkResponsiveColumn } from "../core/types";
 
 const BADGE_CLASSES: Record<SkBadgeColor, string> = {
@@ -11,35 +11,6 @@ const BADGE_CLASSES: Record<SkBadgeColor, string> = {
   slate: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
-interface SkCellImageProps {
-  src: string;
-  alt: string;
-}
-
-const SkCellImage: React.FC<SkCellImageProps> = ({ src, alt }) => {
-  const [failed, setFailed] = useState(false);
-
-  if (!src || failed) {
-    return (
-      <span
-        className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-slate-200 bg-slate-100 text-slate-400"
-        title={alt}
-      >
-        <ImageIcon className="w-4 h-4" />
-      </span>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="w-9 h-9 rounded-md object-cover border border-slate-200"
-    />
-  );
-};
 
 export function renderSkCell<TData extends Record<string, any>>(
   col: SkResponsiveColumn<TData>,
@@ -141,12 +112,18 @@ export function renderSkCell<TData extends Record<string, any>>(
       );
     }
 
-    case "image": {
+    case "image":
+    case "file":
+    case "barcode":
+    case "audio":
+    case "video":
+    case "signature": {
       const alt =
         opts.imageAltField && row[opts.imageAltField]
           ? String(row[opts.imageAltField])
           : col.header;
-      return <SkCellImage src={String(raw)} alt={alt} />;
+      const mediaKind = skIsMediaFieldType(col.cellType) ? col.cellType : "file";
+      return <SkMediaCell kind={mediaKind} value={raw} alt={alt} isAr={isAr} />;
     }
 
     case "text":

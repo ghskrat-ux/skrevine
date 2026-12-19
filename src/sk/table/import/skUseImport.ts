@@ -1,6 +1,7 @@
 /** Independent spreadsheet import state-machine hook with memoized state and actions. */
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useDataProvider, useInvalidate } from "@refinedev/core";
+import { SK_NON_BULK_MEDIA_TYPES } from "../../media/types";
 import { skGetAllowedContractOperatorsForField } from "../contract/skQueryValidator";
 import { DEFAULT_SK_LIMITS, skIsFieldWritable } from "../contract/skResourceDefinition";
 import type { SkFeatureResult, SkResourceDefinition, SkResponsiveColumn } from "../core/types";
@@ -50,6 +51,12 @@ export function skResolveWritableFields<TData extends Record<string, unknown>>(
     if (def) {
       if (!skIsFieldWritable(def)) continue;
       if (def.sensitive === true || sensitiveSet.has(key) || col.sensitive === true) continue;
+      if (
+        (SK_NON_BULK_MEDIA_TYPES as readonly string[]).includes(def.type) &&
+        !def.allowTextUrlImport
+      ) {
+        continue;
+      }
       result.push({
         key,
         label: def.label ?? col.header,
@@ -62,6 +69,9 @@ export function skResolveWritableFields<TData extends Record<string, unknown>>(
       added.add(key);
     } else if (!resourceDefinition) {
       if (key === "createdAt" || col.sensitive === true) continue;
+      if (col.cellType && (SK_NON_BULK_MEDIA_TYPES as readonly string[]).includes(col.cellType)) {
+        continue;
+      }
       const inferredType =
         col.cellType === "boolean"
           ? "bool"
@@ -88,6 +98,12 @@ export function skResolveWritableFields<TData extends Record<string, unknown>>(
       if (def.name === primaryKey || def.name === "id") continue;
       if (!skIsFieldWritable(def)) continue;
       if (def.sensitive === true || sensitiveSet.has(def.name)) continue;
+      if (
+        (SK_NON_BULK_MEDIA_TYPES as readonly string[]).includes(def.type) &&
+        !def.allowTextUrlImport
+      ) {
+        continue;
+      }
       const col = colMap.get(def.name);
       result.push({
         key: def.name,

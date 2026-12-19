@@ -5,6 +5,7 @@ import { skBuildBatch, skRunBatch } from "../contract/skBatch";
 import { skGetRetryAfterSeconds } from "../contract/skEnvelope";
 import { DEFAULT_SK_LIMITS } from "../contract/skResourceDefinition";
 import type { SkFeatureResult } from "../core/types";
+import { SK_NON_BULK_MEDIA_TYPES } from "../../media/types";
 import { skResolveWritableFields } from "../import/skUseImport";
 import { skBuildBulkPatch, skBuildBulkUpdateOps } from "./skBuildBulkPatch";
 import type {
@@ -72,7 +73,11 @@ export function skUseBulkEdit<TData extends Record<string, unknown> = Record<str
   defRef.current = resourceDefinition;
 
   const writableFields = useMemo(
-    () => skResolveWritableFields(columnsRef.current, defRef.current),
+    () =>
+      skResolveWritableFields(columnsRef.current, defRef.current).filter(
+        (field) =>
+          !(SK_NON_BULK_MEDIA_TYPES as readonly string[]).includes(field.type)
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [colsSig, defSig]
   );

@@ -1,7 +1,8 @@
 /** Global search input UI opening fullscreen search focus view on compact screens. */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Search, X } from "lucide-react";
+import { SkScanButton, type SkScanConfig, type SkScanTargetConfig } from "../../../media/targets";
 
 export interface SkSearchInputProps {
   enabled?: boolean;
@@ -11,6 +12,9 @@ export interface SkSearchInputProps {
   maxLength?: number;
   compact?: boolean;
   isAr?: boolean;
+  enableScan?: boolean;
+  scanConfig?: SkScanConfig;
+  scanTarget?: SkScanTargetConfig;
 }
 
 export const SkSearchInput: React.FC<SkSearchInputProps> = ({
@@ -21,9 +25,31 @@ export const SkSearchInput: React.FC<SkSearchInputProps> = ({
   maxLength = 100,
   compact = false,
   isAr = true,
+  enableScan = false,
+  scanConfig,
+  scanTarget,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const showScan = Boolean(enableScan || scanConfig || scanTarget);
+  const resolvedScanTarget = useMemo<SkScanTargetConfig | undefined>(() => {
+    if (!showScan) return undefined;
+    if (scanTarget) {
+      return {
+        ...scanTarget,
+        targetRef: scanTarget.targetRef ?? inputRef,
+        getCurrentValue: scanTarget.getCurrentValue ?? (() => value),
+        onSetValue: scanTarget.onSetValue ?? ((next) => onChange(next)),
+      };
+    }
+    return {
+      type: "search",
+      targetRef: inputRef,
+      ...scanConfig,
+      getCurrentValue: () => value,
+      onSetValue: (next) => onChange(next),
+    };
+  }, [onChange, scanConfig, scanTarget, showScan, value]);
 
   useEffect(() => {
     if (!compact) setExpanded(false);
@@ -94,6 +120,15 @@ export const SkSearchInput: React.FC<SkSearchInputProps> = ({
               )}
             </div>
 
+            {showScan && resolvedScanTarget && (
+              <SkScanButton
+                target={resolvedScanTarget}
+                isAr={isAr}
+                compact
+                className="min-w-[40px] min-h-[40px]"
+              />
+            )}
+
             <button
               type="button"
               onClick={() => setExpanded(false)}
@@ -111,8 +146,8 @@ export const SkSearchInput: React.FC<SkSearchInputProps> = ({
       : compactBarOverlay;
   }
 
-  return (
-    <div className="relative min-w-0 w-48 md:w-60 lg:w-72">
+  const inputBox = (
+    <div className="relative min-w-0 flex-1 w-48 md:w-60 lg:w-72">
       <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5 pointer-events-none" />
       <input
         ref={inputRef}
@@ -136,4 +171,15 @@ export const SkSearchInput: React.FC<SkSearchInputProps> = ({
       )}
     </div>
   );
+
+  if (showScan && resolvedScanTarget) {
+    return (
+      <div className="flex items-center gap-1.5 min-w-0">
+        {inputBox}
+        <SkScanButton target={resolvedScanTarget} isAr={isAr} compact />
+      </div>
+    );
+  }
+
+  return inputBox;
 };

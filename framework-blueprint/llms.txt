@@ -43,6 +43,19 @@
    - `<SkFontScaleControl />` (accessible header dropdown for `--sk-font-scale`: 0.9 / 1 / 1.15 / 1.3, min 44px touch targets)
    - Rule: أحجام الخطوط تُستخدم عبر متغيرات --sk-text-* فقط، ولا تُستخدم أحجام ثابتة بالبكسل إلا في حالات موثّقة (`.sk-text-xs`..`.sk-text-2xl`, `--sk-text-xs`..`--sk-text-2xl`).
 
+5) Media & Special Input Fields (`src/sk/media`, re-exported from `src/sk`):
+   - Supported types: `file`, `image`, `barcode`, `audio`, `video`, `signature`.
+   - Stored value: `{ url, name, mime, size, width?, height?, duration? }` (upload first, store metadata only); `barcode` stores raw text string.
+   - Supported server/column options: `accept`, `maxSizeMB`, `maxDurationSec`, `multiple`, `facing` (`"user" | "environment"`), `uploadUrl`, `allowTextUrlImport`, `scan`, `storage`.
+   - Configurable scan targets (`src/sk/media/targets/`): `SkScanButton`, `skUseScanTarget`, `skUseTableScanBinding`, `skResolveScanTarget`, `skSanitizeScannedValue`.
+     - `scan`: `{ type: "field" | "search" | "columnFilter" | "lookup" | "addRow" | "callback", targetKey?, mode?: "replace" | "append", continuous?, formats?, onMatch?: "openRow" | "select" | "focus" | "none", onNoMatch?: "none" | "alert" | "createRow", matchKey? }`.
+   - Configurable storage:
+     - `storage`: `{ provider: "server" | "signedUrl" | "inline", uploadUrl?, pathTemplate?, access?: "public" | "private", maxSizeMB? }` (server computes final path & validates type/size/permissions; row stores metadata reference only).
+   - Components: `SkFileField`, `SkImageField`, `SkBarcodeField`, `SkAudioField`, `SkVideoField`, `SkSignatureField`, `SkScanButton`, `SkMediaCell`, `SkMediaPreview`, `SkUploadProgressBar`, `SkCameraSheet`, `SkMediaError`.
+   - Registry & adapters: `skRegisterMediaField`, `skGetMediaFieldComponent`, `skHasMediaField`, `skDetectMediaCapabilities`, `skGetMediaAdapter`.
+   - Hooks: `skUseMediaPermissions`, `skUseMediaRecorder`, `skUseBarcodeScanner`, `skUseUpload`, `skUseScanTarget`, `skUseTableScanBinding`.
+   - Excluded automatically from Bulk Edit (and from Excel Import unless `allowTextUrlImport: true`): `file`, `image`, `audio`, `video`, `signature` (`barcode` stays allowed).
+
 [Minimal Usage Examples]
 ```tsx
 // 1. Complete server-backed table with progressive toolbar overrides
@@ -83,8 +96,40 @@ const sorting = skUseSorting({
   allowedFields: ["id", "title", "views"],
   onChange: setSorters,
 });
+// 3. Media columns with configurable storage & scan target
+import { SkDataTable, SkSearchInput, skUseTableScanBinding } from "./sk";
+
+<SkDataTable
+  resource="inspections"
+  columns={[
+    {
+      key: "code",
+      header: "الباركود",
+      cellType: "barcode",
+      cellOptions: {
+        scan: { type: "lookup", matchKey: "code", continuous: true, onMatch: "openRow", onNoMatch: "createRow" },
+      },
+    },
+    {
+      key: "photo",
+      header: "الصورة",
+      cellType: "image",
+      cellOptions: {
+        accept: "image/*",
+        facing: "environment",
+        storage: { provider: "signedUrl", uploadUrl: "/api/uploads/presign", pathTemplate: "inspections/{year}/{uuid}.{ext}", access: "private", maxSizeMB: 5 },
+      },
+    },
+    { key: "signature", header: "التوقيع", cellType: "signature", cellOptions: { storage: { provider: "server", uploadUrl: "/api/uploads" } } },
+  ]}
+  columnFilters={{ code: { type: "text", scan: { mode: "replace", formats: ["ean_13", "qr_code"] } } }}
+  features={{ rowActions: true, create: true }}
+/>
 ```
 
 [Structure Overview (Do Not Edit Internals)]
 - `src/sk/table/`: `index.ts` (public barrel), `core/`, `ui/`, `toolbar/`, `contract/`, `access/`, `features/` (`sorting`, `filters`, `search`, `pagination`, `selection`, `rowActions`, `bulk`, `create`, `export`, `columns`, `density`, `savedViews`, `persistence`), `import/`, `bulkEdit/`.
+- `src/sk/media/`: `index.ts`, `types.ts`, `registry.ts`, `capabilities.ts`, `adapters/`, `fields/`, `hooks/`, `targets/` (`types.ts`, `resolveTarget.ts`, `skUseScanTarget.ts`, `SkScanButton.tsx`), `utils/`, `ui/`, `__tests__/`, `README.md`.
 - `framework-blueprint/AI_PROMPT.md`: ready-to-copy AI prompt enforcing public API usage and out-of-scope guardrail.
+- `framework-blueprint/SERVER_MESSAGE_CONTRACT.md`: server `table_columns` media types, `SkMediaValue` shape, and options contract.
+- `framework-blueprint/api-contract.yaml`: v0.8.0 envelope and non-breaking upload endpoints (`/uploads`, `/uploads/presign`).

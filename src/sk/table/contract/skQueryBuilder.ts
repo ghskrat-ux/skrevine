@@ -11,6 +11,12 @@ export const CONTRACT_OPERATORS_BY_FIELD_TYPE: Record<SkFieldType, SkContractOpe
   datetime: ["eq", "ne", "gt", "gte", "lt", "lte", "in"],
   bool: ["eq", "ne"],
   uuid: ["eq", "ne", "in"],
+  barcode: ["eq", "ne", "in", "like"],
+  file: [],
+  image: [],
+  audio: [],
+  video: [],
+  signature: [],
 };
 
 const PASSTHROUGH_OPS = new Set<SkContractOperator>([
