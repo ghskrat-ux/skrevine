@@ -296,3 +296,68 @@
 - تمر الميزة عبر `skResolveFeatures` وتتطلب صلاحية `edit`/`update` على الأقل مع وجود حقول قابلة للكتابة غير حساسة.
 - لا يُرسل أي شيء للخادم إلا بعد المراجعة والضغط على «تأكيد التنفيذ» عبر `POST /batch`.
 
+## 9. مفاتيح الإجراءات والقيم التلقائية والصوت وOCR (`actions`, `autoValue`, `speech`, `ocr`)
+
+يمكن للخادم تفعيل وتهيئة هذه القدرات ضمن `table_settings.features` و`table_columns` مع مرورها عبر الصلاحيات (`skResolveFeatures`):
+
+```json
+{
+  "table_settings": {
+    "features": ["actions", "autoValue", "speech", "ocr"],
+    "defaultCountryCode": "+964"
+  },
+  "table_columns": [
+    {
+      "key": "created_at",
+      "header": "تاريخ الإنشاء",
+      "type": "datetime",
+      "readOnly": true,
+      "autoValue": "now"
+    },
+    {
+      "key": "order_no",
+      "header": "رقم أمر الشغل",
+      "type": "string",
+      "autoValue": { "kind": "counter", "prefix": "WO-", "endpoint": "/api/sequences/work_orders" }
+    },
+    {
+      "key": "created_by",
+      "header": "المنشئ",
+      "type": "string",
+      "readOnly": true,
+      "autoValue": { "kind": "currentUser", "userProperty": "name" }
+    },
+    {
+      "key": "customer_phone",
+      "header": "هاتف العميل",
+      "type": "string",
+      "actions": ["copy", "call", "sms", "whatsapp"],
+      "cellOptions": { "defaultCountryCode": "+964" }
+    },
+    {
+      "key": "notes",
+      "header": "الملاحظات",
+      "type": "string",
+      "cellOptions": {
+        "speech": { "lang": "ar-IQ", "interimResults": true, "continuous": false, "mode": "append" }
+      }
+    },
+    {
+      "key": "vin",
+      "header": "رقم الشاصي (VIN)",
+      "type": "string",
+      "actions": ["copy", "label"],
+      "cellOptions": {
+        "ocr": { "taskId": "ocrPlateVin", "isVin": true, "useLocalTesseract": false }
+      }
+    }
+  ]
+}
+```
+
+- **الإجراءات (`actions`)**: `"copy" | "share" | "call" | "sms" | "email" | "whatsapp" | "print" | "label"`.
+- **القيم التلقائية (`autoValue`)**: `"now" | "today" | "currentUser" | "currentLocation" | "counter" | "sequence"` (الخادم هو المرجع النهائي للوقت والمستخدم والتسلسل).
+- **الإملاء الصوتي (`speech`)**: يستخدم Web Speech API ولا يُدّعى دعم لهجة عراقية رسمياً؛ يجب الاختبار على الأجهزة.
+- **قراءة النص من صورة (`ocr`)**: تمر عبر `ai-assist` وجدول المراجعة البشرية إلزامياً قبل الحفظ؛ يُفضَّل الباركود/QR لقراءة `VIN`.
+
+

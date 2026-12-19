@@ -106,3 +106,62 @@ src/sk/media/
 
 - المزوّدات المدعومة: `"server"` (رفع multipart إلى الخادم)، `"signedUrl"` (طلب رابط موقّع ثم رفع مباشر)، `"inline"` (معاينة محلية بالمتصفح).
 - الخادم هو من يحسب المسار النهائي ويتحقق من النوع والحجم والصلاحيات، ويُحفظ في الصف مرجع البيانات الوصفية فقط (`{ url, name, mime, size }`).
+
+## الإضافات الجديدة (`actions/`, `defaults/`, `speech/`, `ocr/`, `image-tools/`)
+
+```text
+src/sk/media/
+  actions/
+    index.ts               # التصدير العام للإجراءات
+    types.ts               # أنواع الإجراءات (copy, share, call, sms, email, whatsapp, print, label)
+    registry.ts            # سجل الإجراءات (skRegisterMediaAction / skGetMediaActionComponent)
+    phoneUtils.ts          # تنظيف الأرقام العربية/الهندية -> لاتينية وإضافة رمز الدولة (+964)
+    SkCopyAction.tsx       # نسخ مع بديل execCommand وإدخال يدوي عند فشل الحافظة
+    SkShareAction.tsx      # Web Share API مع فحص canShare وحجم iOS (<=10MB) وتجاهل AbortError
+    SkContactActions.tsx   # روابط tel: و sms: و mailto: و wa.me بعد التحقق
+    SkPrintAction.tsx      # طباعة أصلية window.print() مع SkPrintHeader و SkPrintFooter
+    print.css              # أنماط @media print لـ RTL وفواصل الصفحات وإخفاء الأزرار
+    SkLabelPrint.tsx       # طباعة ملصقات باركود/QR (dynamic import لـ jsbarcode و qrcode)
+  defaults/
+    index.ts
+    skAutoValues.ts        # دوال now / today / currentUser / currentLocation / counter / sequence
+    skUseAutoValues.ts     # خطاف memoized لا يستبدل قيماً أدخلها المستخدم يدوياً
+  speech/
+    index.ts
+    skUseSpeechRecognition.ts  # غلاف SpeechRecognition / webkitSpeechRecognition
+    SkSpeechButton.tsx         # زر إملاء صوتي يستخدم نمط targets/ مع بديل تعطيل واضح
+  ocr/
+    index.ts
+    vinValidator.ts        # تحقق VIN (17 خانة، بلا I/O/Q، مع فحص خانة التحقق mod-11)
+    tesseractAdapter.ts    # محوّل Tesseract.js اختياري محمّل ديناميكياً (غير مثبّت افتراضياً)
+    SkOcrReviewField.tsx   # مسار التقاط صورة -> ai-assist -> جدول مراجعة إلزامي قبل الاعتماد
+  image-tools/
+    index.ts
+    types.ts               # واجهات SkImageCropperProps و SkImageAnnotatorProps
+    SkImageCropper.tsx     # واجهة مبدئية مسجّلة (التنفيذ الكامل مؤجّل)
+    SkImageAnnotator.tsx   # واجهة مبدئية مسجّلة (التنفيذ الكامل مؤجّل)
+```
+
+### إضافة إجراء جديد في 3 خطوات
+1. أنشئ مكوّن الإجراء داخل `src/sk/media/actions/SkMyAction.tsx` يقبل `SkMediaActionBaseProps` مع أهداف لمس `>= 44px` ومتغيرات `--sk-text-*`.
+2. سجّله عبر `skRegisterMediaAction("myAction", SkMyAction)` داخل `src/sk/media/actions/registry.ts`.
+3. صدّره من `src/sk/media/actions/index.ts` وأضف اسمه إلى `SkMediaActionType` في `src/sk/media/actions/types.ts`.
+
+### مصفوفة دعم المتصفحات للإضافات الجديدة
+
+| الميزة | Android Chrome | iOS Safari (16+) | Desktop Chrome/Edge | Desktop Firefox | Android WebView |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| `navigator.clipboard` (نسخ) | مدعوم (HTTPS) | مدعوم (HTTPS) | مدعوم (HTTPS) | مدعوم (HTTPS) | بديل يدوي |
+| `navigator.share` (مشاركة) | مدعوم | مدعوم (ملفات `<=10MB`) | محدود | غير مدعوم | غير مدعوم |
+| روابط `tel:/sms:/mailto:/wa.me` | مدعوم | مدعوم | حسب النظام | حسب النظام | مدعوم |
+| `window.print()` وملصقات QR/Barcode | مدعوم | مدعوم | مدعوم | مدعوم | محدود |
+| `SpeechRecognition` (صوت إلى نص) | مدعوم | مدعوم (`webkit`) | مدعوم | غير مدعوم | غير مضمون |
+
+### ملاحظات مهمة ومشاكل معروفة
+- **الإدخال الصوتي (`speech`)**: قائمة اللغات (`ar-IQ`, `ar-SA`, `en-US`) **غير رسمية** ولا نضمن دعم لهجة عراقية محددة؛ يجب الاختبار على الأجهزة الفعلية. عند عدم الدعم يُعطّل الزر مع تلميح ويبقى الإدخال اليدوي متاحاً.
+- **قراءة النص (`ocr`)**: دقة التعرّف المحلي عبر `tesseract.js` على اللغة العربية ولوحات المركبات محدودة (نحو 60–70% في تجارب موثّقة)؛ لذلك **المراجعة البشرية إلزامية**، ويُفضَّل الباركود/QR لقراءة `VIN`.
+- **القيم التلقائية (`autoValue`)**: الخادم هو المرجع النهائي للوقت والمستخدم والأرقام التسلسلية. لا تُستبدل قيمة أدخلها المستخدم يدوياً أو حقل لمسه (`touchedFields`).
+- **أدوات الصور (`crop`, `annotate`)**: تم توفير الواجهات والأنواع والتسجيل في `registry.ts` فقط؛ التنفيذ التفاعلي الكامل مؤجّل.
+- **مشاركة الملفات على iOS**: قد يرفض Safari الملفات الأكبر من ~10MB أو أنواع MIME غير مدعومة بصمت؛ يتم التحويل تلقائياً إلى بديل "تنزيل".
+- **الطباعة إلى PDF**: لم تُثبّت مكتبة `jsPDF` (v4.2.1، MIT، حجم غير مضغوط ~30MB)؛ تم الاكتفاء بـ `window.print()` و`print.css` بانتظار قرارك قبل تثبيتها إن لزم.
+

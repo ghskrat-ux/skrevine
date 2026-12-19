@@ -68,6 +68,12 @@
    - تهيئة التخزين (`storage`): `provider: "server" | "signedUrl" | "inline"`، `uploadUrl`، `pathTemplate`، `access: "public" | "private"`، `maxSizeMB`. الخادم يحسب المسار النهائي ويتحقق من النوع والحجم والصلاحيات، ويُحفظ في الصف مرجع فقط.
    - قاعدة التوافق: تُستبعد الحقول الثنائية (`file`, `image`, `audio`, `video`, `signature`) من التعديل الجماعي واستيراد Excel (إلا إذا ضُبط `allowTextUrlImport: true` للاستيراد)، بينما يبقى `barcode` مسموحاً.
    - قاعدة الأداء والمكتبات: لا تُضف أي حزمة وسائط خارجية جديدة بدون مبرر واضح (لماذا لا تكفي APIs الأصلية، الإصدار، الصيانة والرخصة، حجم الحزمة)، واستخدم التحميل الكسول (`dynamic import` / `React.lazy`) للمكتبات الثقيلة ومحوّل Capacitor عند التشغيل الأصلي فقط.
+   - الإجراءات والقيم التلقائية والصوت وOCR وأدوات الصور (مصدّرة من `src/sk/media`):
+     - الإجراءات (`src/sk/media/actions/`): `SkCopyAction`، `SkShareAction`، `SkContactActions`، `SkPrintAction` (+ `SkPrintHeader` / `SkPrintFooter`)، `SkLabelPrint` (dynamic import لـ `jsbarcode` و`qrcode`)، `skNormalizePhoneNumber`، `skBuildTelHref`، `skBuildSmsHref`، `skBuildMailtoHref`، `skBuildWhatsappHref`، وسجل `skRegisterMediaAction` / `skGetMediaActionComponent` (`copy, share, call, sms, email, whatsapp, print, label`).
+     - القيم التلقائية (`src/sk/media/defaults/`): `skResolveAutoValue`، `skApplyAutoValuesToDraft`، `skUseAutoValues` (`now`, `today`, `currentUser`, `currentLocation`, `counter`/`sequence` — لا تستبدل قيمة المستخدم يدوياً).
+     - الإدخال الصوتي (`src/sk/media/speech/`): `skUseSpeechRecognition`، `SkSpeechButton` (يدعم نمط `targets/`، الافتراضي `ar-IQ` غير رسمي، بديل تعطيل واضح عند عدم الدعم).
+     - `OCR` و`VIN` (`src/sk/media/ocr/`): `SkOcrReviewField` (مراجعة بشرية إلزامية عبر `ai-assist`)، `skValidateVin` (17 خانة بلا `I/O/Q` مع check digit)، `skRunOptionalTesseractOcr` (اختياري ديناميكي).
+     - أدوات الصور (`src/sk/media/image-tools/`): واجهتا هيكل مسجّلتان `SkImageCropper` و`SkImageAnnotator`.
 
 5. الاستعانة بالذكاء الاصطناعي (مسار نسخ/لصق — `src/sk/ai-assist/`):
    - المكوّنات والدوال: `SkAiAssistButton`، `SkAiPromptForm`، `SkAiResponseWizard`، `skBuildPrompt`، `skExtractJson`، `skValidateAiResult`، `skBuildRepairPrompt`، `skApplyAiResult`، `skRegisterAiTask`، `skMergeAiTasks`، `skListAiTasks`.

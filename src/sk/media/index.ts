@@ -21,3 +21,8 @@ export * from "./fields/SkVideoField";
 export * from "./fields/SkSignatureField";
 export * from "./targets";
 export * from "./geo";
+export * from "./actions";
+export * from "./defaults";
+export * from "./speech";
+export * from "./ocr";
+export * from "./image-tools";

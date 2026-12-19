@@ -69,6 +69,12 @@ export interface SkMediaCapabilities {
   hasFileCapture: boolean;
   supportedAudioMime: string | null;
   supportedVideoMime: string | null;
+  hasClipboard: boolean;
+  hasShare: boolean;
+  hasCanShare: boolean;
+  hasSpeechRecognition: boolean;
+  hasPrint: boolean;
+  hasGeolocation: boolean;
 }
 
 export interface SkMediaFieldOptions {
@@ -97,6 +103,24 @@ export interface SkMediaFieldOptions {
   getHeaders?: () => Record<string, string>;
   onUpload?: SkMediaUploadHandler;
   geo?: SkGeoOptions;
+  defaultCountryCode?: string;
+  speech?: {
+    lang?: string;
+    interimResults?: boolean;
+    continuous?: boolean;
+    mode?: "replace" | "append";
+  };
+  ocr?: {
+    taskId?: "extractFields" | "ocrPlateVin" | string;
+    isVin?: boolean;
+    useLocalTesseract?: boolean;
+    lang?: string;
+  };
+  imageTools?: {
+    crop?: boolean;
+    annotate?: boolean;
+    aspect?: number;
+  };
 }
 
 export type SkMediaUploadProgressCallback = (percent: number) => void;

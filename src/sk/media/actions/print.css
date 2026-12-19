@@ -1,0 +1,103 @@
+/* ==========================================================================
+   print.css — أنماط الطباعة لإجراءات SkPrintAction و SkLabelPrint
+   - إخفاء الأزرار والقوائم والأدوات التفاعلية عند الطباعة
+   - دعم RTL وفواصل الصفحات والترويسة والتذييل
+   - تنسيق ملصقات الباركود/QR بمقاسات مرنة (افتراضياً 50×30mm)
+   ========================================================================== */
+
+.sk-print-only {
+  display: none;
+}
+
+@media print {
+  .sk-no-print,
+  button:not(.sk-print-keep),
+  nav,
+  aside,
+  [role="dialog"],
+  [role="menu"],
+  .sk-toolbar,
+  .sk-bulk-bar,
+  .sk-pagination {
+    display: none !important;
+  }
+
+  .sk-print-only {
+    display: block !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    direction: inherit;
+    font-size: 12pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .sk-print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-block-end: 8px;
+    margin-block-end: 12px;
+    border-block-end: 1px solid #1e293b;
+  }
+
+  .sk-print-footer {
+    position: fixed;
+    inset-block-end: 0;
+    inset-inline: 0;
+    padding-block-start: 6px;
+    border-block-start: 1px solid #cbd5e1;
+    font-size: 9pt;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .sk-print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .sk-print-avoid-break,
+  tr,
+  .sk-label-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+  }
+
+  .sk-label-sheet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm;
+    align-content: flex-start;
+  }
+
+  .sk-label-card {
+    box-sizing: border-box;
+    border: 0.2mm dashed #94a3b8;
+    padding: 2mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    text-align: center;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

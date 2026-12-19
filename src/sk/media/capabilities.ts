@@ -75,6 +75,22 @@ export function skDetectMediaCapabilities(): SkMediaCapabilities {
     return "capture" in input;
   })();
 
+  const hasClipboard =
+    hasNavigator &&
+    Boolean(navigator.clipboard && typeof navigator.clipboard.writeText === "function");
+  const hasShare = hasNavigator && typeof navigator.share === "function";
+  const hasCanShare = hasNavigator && typeof navigator.canShare === "function";
+  const hasSpeechRecognition =
+    typeof window !== "undefined" &&
+    Boolean(
+      (window as unknown as Record<string, unknown>).SpeechRecognition ||
+        (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+    );
+  const hasPrint = typeof window !== "undefined" && typeof window.print === "function";
+  const hasGeolocation =
+    hasNavigator &&
+    Boolean(navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === "function");
+
   return {
     isSecureContext,
     isNativePlatform,
@@ -88,5 +104,11 @@ export function skDetectMediaCapabilities(): SkMediaCapabilities {
     hasFileCapture,
     supportedAudioMime: skPickAudioMimeType(),
     supportedVideoMime: skPickVideoMimeType(),
+    hasClipboard,
+    hasShare,
+    hasCanShare,
+    hasSpeechRecognition,
+    hasPrint,
+    hasGeolocation,
   };
 }

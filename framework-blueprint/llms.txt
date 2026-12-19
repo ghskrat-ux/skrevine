@@ -59,6 +59,11 @@
    - Hooks & target helpers: `skUseMediaPermissions`, `skUseMediaRecorder`, `skUseBarcodeScanner`, `skUseUpload`, `skUseScanTarget`, `skUseTableScanBinding`, `skResolveScanTarget`, `skSanitizeScannedValue`.
    - Types: `SkMediaValue`, `SkMediaError`, `SkMediaFieldType`, `SkMediaFieldOptions`, `SkMediaStorageProvider`, `SkMediaStorageConfig`, `SkScanTargetType`, `SkScanMode`, `SkScanOnMatch`, `SkScanOnNoMatch`, `SkScanConfig`, `SkScanTargetConfig`.
    - Excluded automatically from Bulk Edit (and from Excel Import unless `allowTextUrlImport: true`): `file`, `image`, `audio`, `video`, `signature` (`barcode` stays allowed).
+   - Actions (`src/sk/media/actions`): `SkCopyAction`, `SkShareAction`, `SkContactActions`, `SkPrintAction` (`SkPrintHeader`, `SkPrintFooter`), `SkLabelPrint` (dynamic `jsbarcode` + `qrcode`), `skNormalizePhoneNumber`, `skBuildTelHref`, `skBuildSmsHref`, `skBuildMailtoHref`, `skBuildWhatsappHref`, `skRegisterMediaAction`, `skGetMediaActionComponent` (`copy`, `share`, `call`, `sms`, `email`, `whatsapp`, `print`, `label`).
+   - Auto values (`src/sk/media/defaults`): `skResolveAutoValue`, `skApplyAutoValuesToDraft`, `skUseAutoValues` (`now`, `today`, `currentUser`, `currentLocation`, `counter`/`sequence`).
+   - Speech (`src/sk/media/speech`): `skUseSpeechRecognition`, `SkSpeechButton` (default `ar-IQ` unofficial; disables with tooltip on unsupported browsers like Firefox).
+   - OCR & VIN (`src/sk/media/ocr`): `SkOcrReviewField` (mandatory human review table via `ai-assist`), `skValidateVin` (17 chars, no I/O/Q, mod-11 check digit), `skRunOptionalTesseractOcr` (optional dynamic import).
+   - Image tools shells (`src/sk/media/image-tools`): `SkImageCropper`, `SkImageAnnotator` (registered interfaces; full implementation deferred).
 
 [Minimal Usage Examples]
 ```tsx
@@ -133,7 +138,7 @@ import { SkDataTable, SkSearchInput, skUseTableScanBinding } from "./sk";
 
 [Structure Overview (Do Not Edit Internals)]
 - `src/sk/table/`: `index.ts` (public barrel), `core/`, `ui/`, `toolbar/`, `contract/`, `access/`, `features/` (`sorting`, `filters`, `search`, `pagination`, `selection`, `rowActions`, `bulk`, `create`, `export`, `columns`, `density`, `savedViews`, `persistence`), `import/`, `bulkEdit/`.
-- `src/sk/media/`: `index.ts`, `types.ts`, `registry.ts`, `capabilities.ts`, `adapters/`, `fields/`, `geo/` (`adapters/`, `skUseGeolocation.ts`, `SkLocationButton.tsx`, `SkLocationField.tsx`, `README.md`), `hooks/`, `targets/` (`types.ts`, `resolveTarget.ts`, `skUseScanTarget.ts`, `SkScanButton.tsx`), `utils/`, `ui/`, `__tests__/`, `README.md`.
+- `src/sk/media/`: `index.ts`, `types.ts`, `registry.ts`, `capabilities.ts`, `adapters/`, `fields/`, `geo/` (`adapters/`, `skUseGeolocation.ts`, `SkLocationButton.tsx`, `SkLocationField.tsx`, `README.md`), `hooks/`, `targets/` (`types.ts`, `resolveTarget.ts`, `skUseScanTarget.ts`, `SkScanButton.tsx`), `actions/` (`types.ts`, `phoneUtils.ts`, `registry.ts`, `SkCopyAction.tsx`, `SkShareAction.tsx`, `SkContactActions.tsx`, `SkPrintAction.tsx`, `print.css`, `SkLabelPrint.tsx`), `defaults/` (`skAutoValues.ts`, `skUseAutoValues.ts`), `speech/` (`skUseSpeechRecognition.ts`, `SkSpeechButton.tsx`), `ocr/` (`vinValidator.ts`, `tesseractAdapter.ts`, `SkOcrReviewField.tsx`), `image-tools/` (`types.ts`, `SkImageCropper.tsx`, `SkImageAnnotator.tsx`), `utils/`, `ui/`, `__tests__/`, `README.md`.
 - `src/sk/ai-assist/`: `index.ts`, `types.ts`, `registry.ts`, `tasks/`, `skBuildPrompt.ts`, `skExtractJson.ts`, `skValidateAiResult.ts`, `skApplyAiResult.ts`, `SkAiAssistButton.tsx`, `SkAiPromptForm.tsx`, `SkAiResponseWizard.tsx`, `__tests__/`, `README.md`.
 - `framework-blueprint/AI_PROMPT.md`: ready-to-copy AI prompt enforcing public API usage and out-of-scope guardrail.
 - `framework-blueprint/SERVER_MESSAGE_CONTRACT.md`: server `table_columns` media types, `SkMediaValue` shape, and options contract.
