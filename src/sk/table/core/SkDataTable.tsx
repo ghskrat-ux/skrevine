@@ -85,6 +85,9 @@ export interface SkDataTableProps<TData extends BaseRecord = BaseRecord> {
   emptyMessage?: string;
   primaryActions?: React.ReactNode;
   edgeToEdgeMobile?: boolean;
+  labels?: {
+    create?: string;
+  };
   isAr?: boolean;
 }
 
@@ -138,6 +141,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
   emptyMessage,
   primaryActions,
   edgeToEdgeMobile = false,
+  labels,
   isAr = true,
 }: SkDataTableProps<TData>) {
   const t = useTranslate();
@@ -534,7 +538,9 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
     const list: SkToolbarActionItem[] = [
       {
         id: "create",
-        label: t("actions.create", undefined, isAr ? "إنشاء سجل" : "Create"),
+        label:
+          labels?.create ??
+          t("sk.create.button", undefined, isAr ? "إنشاء سجل" : "Create"),
         icon: <Plus className="w-3.5 h-3.5" />,
         priority: "primary",
         tone: "primary",
@@ -625,6 +631,7 @@ export function SkDataTable<TData extends BaseRecord = BaseRecord>({
     importFeature.enabled,
     isAr,
     isNarrowWidth,
+    labels?.create,
     paginationFeature.actions,
     paginationFeature.state.pageSize,
     primaryActions,

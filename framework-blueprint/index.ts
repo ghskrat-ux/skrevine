@@ -8,18 +8,32 @@
  */
 
 export {
+  // table core
   SkDataTable,
   skUseTable,
   SkResponsiveTable,
   SkRowShowModal,
+
+  // providers / access
   skCreateDataProvider,
   skCreateAccessControlProvider,
   skUseAccess,
   skCan,
+  skResolvePermissionName,
   skResolveFeatures,
   skUseResourceDefinition,
+
+  // toolbar
+  SkToolbar,
+  SkActionGroup,
+  SkOverflowMenu,
+  skUseToolbarActions,
+  skComputeToolbarActions,
+
+  // features
   skUseSorting,
   skUseFilters,
+  skFilterSchemaFromResourceDefinition,
   SkColumnFilterRow,
   SkCompactFilterPanel,
   SkFilterChips,
@@ -37,6 +51,7 @@ export {
   skUsePersistence,
   skLocalStorageAdapter,
   skUseExport,
+  skExportRows,
   SkExportButtons,
   skUseRowActions,
   SkRowActionsMenu,
@@ -46,18 +61,71 @@ export {
   skUseCreateRecord,
   SkCreateButton,
   SkCreateModal,
+
+  // import / bulkEdit
   skUseImport,
   SkImportButton,
   SkImportWizard,
   skUseBulkEdit,
   SkBulkEditModal,
+
+  // typography
+  skUseFontScale,
+  SkFontScaleControl,
+  SK_FONT_SCALE_OPTIONS,
+
+  // media components
+  SkFileField,
+  SkImageField,
+  SkBarcodeField,
+  SkAudioField,
+  SkVideoField,
+  SkSignatureField,
+  SkScanButton,
+  SkMediaCell,
+  SkMediaPreview,
+  SkUploadProgressBar,
+  SkCameraSheet,
+  SkMediaErrorBanner,
+
+  // media registry / adapters
+  skRegisterMediaField,
+  skGetMediaFieldComponent,
+  skHasMediaField,
+  skDetectMediaCapabilities,
+  skGetMediaAdapter,
+
+  // media hooks / targets
+  skUseMediaPermissions,
+  skUseMediaRecorder,
+  skUseBarcodeScanner,
+  skUseUpload,
+  skUseScanTarget,
+  skUseTableScanBinding,
+  skResolveScanTarget,
+  skSanitizeScannedValue,
 } from "../src/sk";
 
 export type {
+  // table core & access types
   SkDataTableProps,
   SkDataTableFeatures,
   SkResponsiveColumn,
   SkResourceDefinition,
   SkEffectiveAccess,
   SkResolvedFeaturesResult,
+
+  // media, scan & storage types
+  SkMediaValue,
+  SkMediaError,
+  SkMediaFieldType,
+  SkMediaFieldOptions,
+  SkMediaStorageProvider,
+  SkMediaStorageConfig,
+  SkScanTargetType,
+  SkScanMode,
+  SkScanOnMatch,
+  SkScanOnNoMatch,
+  SkScanConfig,
+  SkScanTargetConfig,
 } from "../src/sk";

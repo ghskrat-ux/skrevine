@@ -3,14 +3,342 @@ info:
   title: Sk Framework API Contract
   version: 0.8.0
   description: |
-    Non-breaking contract specification compatible with the existing `{ ok, data, meta }` envelope.
-    Adds media upload endpoints (multipart direct upload and presigned URL upload flow)
-    without modifying any existing resource or batch endpoints.
+    Unified contract specification for the `sk` framework using the `{ ok, data, meta }`
+    success envelope and `{ ok: false, error, meta }` error envelope.
+    Covers authentication, resource definitions, cursor-paginated listing and single-record reads,
+    atomic/partial `POST /batch` mutations (UUIDv7 op IDs, max 100 ops), and non-breaking media
+    upload endpoints (`/uploads`, `/uploads/presign`).
+
+    Note: In the current `skDataProvider` (`src/sk/table/contract/skDataProvider.ts`) and demo
+    `server.ts`, all write operations (`create`, `createMany`, `update`, `updateMany`,
+    `deleteOne`, `deleteMany`) are executed via `POST /batch` rather than individual REST
+    `POST`/`PATCH`/`DELETE /{resource}` routes.
 
 servers:
   - url: /api
 
 paths:
+  /auth/login:
+    post:
+      summary: Authenticate user and issue access + refresh tokens
+      operationId: authLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                role:
+                  type: string
+      responses:
+        "200":
+          description: Login succeeded; returns token, refreshToken, and user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthLoginEnvelope"
+        "400":
+          description: Invalid login payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /auth/refresh:
+    post:
+      summary: Rotate access and refresh tokens using a valid refreshToken
+      operationId: authRefresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        "200":
+          description: Token rotation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthRefreshEnvelope"
+        "401":
+          description: Invalid or expired refresh token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /auth/me:
+    get:
+      summary: Return effective access (permissions, deny, scope) for current user
+      operationId: authMe
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user effective permissions and scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EffectiveAccessEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /resources/{resource}:
+    get:
+      summary: Fetch resource definition (fields with read/write/sensitive capabilities and query limits)
+      operationId: getResourceDefinition
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: resource
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resource definition wrapped in standard envelope (includes `limits` / contract `x-limits`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceDefinitionEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Unknown resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /{resource}:
+    get:
+      summary: List records with cursor pagination, sorting, search, and operator filters
+      operationId: listResource
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: resource
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: Comma-separated sort fields; prefix with `-` for descending (e.g. `-views,id`)
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Global search query across searchable fields
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          required: false
+          description: Maximum number of records per page (default 25, max 200 unless overridden by resource limits)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 25
+        - name: after
+          in: query
+          required: false
+          description: Opaque cursor returned in `meta.next` or `meta.prev`
+          schema:
+            type: string
+        - name: include_total
+          in: query
+          required: false
+          description: When `true`, includes `meta.total` in the response
+          schema:
+            type: boolean
+            default: false
+        - name: filter[field][op]
+          in: query
+          required: false
+          description: |
+            Field filter conditions formatted as `filter[<field>][<op>]=<value>`.
+            Allowed contract operators (`op`): `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `like`.
+            (`in` accepts comma-separated values; client maps `contains` -> `like` and `between` -> `gte`/`lte`.)
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties:
+              type: object
+              properties:
+                eq:
+                  type: string
+                ne:
+                  type: string
+                gt:
+                  type: string
+                gte:
+                  type: string
+                lt:
+                  type: string
+                lte:
+                  type: string
+                in:
+                  type: string
+                like:
+                  type: string
+      responses:
+        "200":
+          description: Paginated list of records with cursor metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordListEnvelope"
+        "400":
+          description: Invalid cursor, disallowed operator/field, or limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Missing `{resource}.list` permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /{resource}/{id}:
+    get:
+      summary: Fetch a single record by ID (unreadable fields stripped server-side)
+      operationId: getResourceById
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: resource
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Single record wrapped in standard envelope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Missing `{resource}.show` permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Record or resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /batch:
+    post:
+      summary: Execute create, update, and delete operations across resources (max 100 ops per batch)
+      operationId: executeBatch
+      description: |
+        Used by `skDataProvider` for all create, createMany, update, updateMany, deleteOne,
+        and deleteMany mutations, as well as import and bulk edit.
+        Client generates UUIDv7 IDs for create operations (and regenerates once on `ID_TAKEN`).
+        Maximum 100 total operations per request.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: atomic
+          in: query
+          required: false
+          description: When `true`, rolls back all applied operations if any operation is rejected (returns HTTP 409 `BATCH_CANCELLED` with `rolled_back` statuses)
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchRequestBody"
+      responses:
+        "200":
+          description: Per-operation results grouped by resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchResponseEnvelope"
+        "400":
+          description: Invalid payload or more than 100 operations (`LIMIT_EXCEEDED`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Missing permission or forbidden scope/field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Atomic batch cancelled (`BATCH_CANCELLED`) with `rolled_back` op results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Rate limited (respect `Retry-After` header / `error.retry_after`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
   /uploads:
     post:
       summary: Upload a media file using multipart/form-data
@@ -37,6 +365,11 @@ paths:
                   type: integer
                 duration:
                   type: number
+                pathTemplate:
+                  type: string
+                access:
+                  type: string
+                  enum: [public, private]
       responses:
         "200":
           description: Upload succeeded; returns SkMediaValue metadata wrapped in standard envelope
@@ -88,9 +421,14 @@ paths:
                   type: string
                 field:
                   type: string
+                pathTemplate:
+                  type: string
+                access:
+                  type: string
+                  enum: [public, private]
       responses:
         "200":
-          description: Returns temporary PUT URL, required headers, and final SkMediaValue metadata
+          description: Returns temporary PUT/POST URL, required headers/fields, and final SkMediaValue metadata
           content:
             application/json:
               schema:
@@ -103,15 +441,41 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+
   schemas:
     EnvelopeMeta:
       type: object
       properties:
+        next:
+          type: [string, "null"]
+          description: Opaque cursor for the next page, or null if no further pages
+        prev:
+          type: [string, "null"]
+          description: Opaque cursor for the previous page, or null if on the first page
+        total:
+          type: integer
+          minimum: 0
+          description: Included when `include_total=true` is requested
         request_id:
           type: string
         version:
           type: string
           example: "0.8.0"
+
+    ErrorDetailItem:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+        code:
+          type: string
 
     ErrorEnvelope:
       type: object
@@ -132,6 +496,361 @@ components:
               type: string
             message:
               type: string
+            details:
+              description: Optional field-level error object or array of detail items
+              oneOf:
+                - type: object
+                  additionalProperties: true
+                - type: array
+                  items:
+                    $ref: "#/components/schemas/ErrorDetailItem"
+            retry_after:
+              type: integer
+              minimum: 0
+              description: Seconds to wait before retrying (HTTP 429 rate limiting)
+        meta:
+          $ref: "#/components/schemas/EnvelopeMeta"
+
+    AuthLoginEnvelope:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [token, refreshToken, user]
+          properties:
+            token:
+              type: string
+            refreshToken:
+              type: string
+            user:
+              type: object
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                email:
+                  type: string
+                role:
+                  type: string
+        meta:
+          $ref: "#/components/schemas/EnvelopeMeta"
+
+    AuthRefreshEnvelope:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [token, refreshToken]
+          properties:
+            token:
+              type: string
+            refreshToken:
+              type: string
+        meta:
+          $ref: "#/components/schemas/EnvelopeMeta"
+
+    EffectiveAccess:
+      type: object
+      required: [userId, permissions]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        deny:
+          type: array
+          items:
+            type: string
+        scope:
+          type: object
+          additionalProperties: true
+
+    EffectiveAccessEnvelope:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: "#/components/schemas/EffectiveAccess"
+        meta:
+          $ref: "#/components/schemas/EnvelopeMeta"
+
+    ResourceLimits:
+      type: object
+      description: Query and batch limits (referred to as `x-limits` in contract docs; delivered in `data.limits`)
+      properties:
+        maxPerPage:
+          type: integer
+          example: 200
+        defaultPerPage:
+          type: integer
+          example: 25
+        maxSort:
+          type: integer
+          example: 3
+        maxFilterConditions:
+          type: integer
+          example: 10
+        maxQChars:
+          type: integer
+          example: 100
+        maxBatchOps:
+          type: integer
+          example: 100
+
+    FieldDefinition:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [string, int, decimal, date, datetime, bool, uuid, file, image, barcode, audio, video, signature]
+        label:
+          type: string
+        labelEn:
+          type: string
+        read:
+          type: boolean
+        write:
+          type: boolean
+        filterable:
+          oneOf:
+            - type: boolean
+            - type: array
+              items:
+                type: string
+                enum: [eq, ne, gt, gte, lt, lte, in, like]
+        sortable:
+          type: boolean
+        searchable:
+          type: boolean
+        sensitive:
+          type: boolean
+        required:
+          type: boolean
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              labelEn:
+                type: string
+              value:
+                type: string
+        accept:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        maxSizeMB:
+          type: number
+        maxDurationSec:
+          type: number
+        multiple:
+          type: boolean
+        facing:
+          type: string
+          enum: [user, environment]
+        allowTextUrlImport:
+          type: boolean
+        storage:
+          type: object
+          properties:
+            provider:
+              type: string
+              enum: [server, signedUrl, inline]
+            uploadUrl:
+              type: string
+            pathTemplate:
+              type: string
+            access:
+              type: string
+              enum: [public, private]
+            maxSizeMB:
+              type: number
+        scan:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [field, search, columnFilter, lookup, addRow, callback]
+            targetKey:
+              type: string
+            mode:
+              type: string
+              enum: [replace, append]
+            continuous:
+              type: boolean
+            formats:
+              type: array
+              items:
+                type: string
+            onMatch:
+              type: string
+              enum: [openRow, select, focus, none]
+            onNoMatch:
+              type: string
+              enum: [none, alert, createRow]
+            matchKey:
+              type: string
+
+    ResourceDefinition:
+      type: object
+      required: [resource, fields]
+      properties:
+        resource:
+          type: string
+        primaryKey:
+          type: string
+        sensitiveFields:
+          type: array
+          items:
+            type: string
+        limits:
+          $ref: "#/components/schemas/ResourceLimits"
+        fields:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/FieldDefinition"
+
+    ResourceDefinitionEnvelope:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: "#/components/schemas/ResourceDefinition"
+        meta:
+          $ref: "#/components/schemas/EnvelopeMeta"
+
+    RecordEnvelope:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          additionalProperties: true
+        meta:
+          $ref: "#/components/schemas/EnvelopeMeta"
+
+    RecordListEnvelope:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        meta:
+          $ref: "#/components/schemas/EnvelopeMeta"
+
+    BatchResourceOps:
+      type: object
+      properties:
+        create:
+          type: array
+          description: Records to create; client assigns UUIDv7 `id` per op
+          items:
+            type: object
+            additionalProperties: true
+        update:
+          type: array
+          items:
+            type: object
+            required: [id]
+            additionalProperties: true
+        delete:
+          type: array
+          items:
+            oneOf:
+              - type: string
+              - type: integer
+
+    BatchRequestBody:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/BatchResourceOps"
+
+    OpResult:
+      type: object
+      required: [status]
+      properties:
+        id:
+          oneOf:
+            - type: string
+            - type: integer
+        status:
+          type: string
+          enum: [applied, ignored, rejected, rolled_back]
+        data:
+          type: object
+          additionalProperties: true
+        reason:
+          type: string
+          description: e.g. `newer_version` or `already_deleted` when status is `ignored`
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              oneOf:
+                - type: object
+                  additionalProperties: true
+                - type: array
+                  items:
+                    $ref: "#/components/schemas/ErrorDetailItem"
+            retry_after:
+              type: integer
+
+    BatchResponseEnvelope:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/OpResult"
         meta:
           $ref: "#/components/schemas/EnvelopeMeta"
 

@@ -10,7 +10,7 @@ import {
   type SkMediaFieldProps,
   type SkMediaValue,
 } from "../types";
-import { skBuildAcceptMap, skValidateFile } from "../utils/validateFile";
+import { skBuildAcceptMap, skResolveEffectiveMaxSizeMB, skValidateFile } from "../utils/validateFile";
 import { SkMediaErrorBanner } from "../ui/SkMediaError";
 import { SkMediaPreview, SkUploadProgressBar } from "../ui/SkMediaPreview";
 
@@ -27,11 +27,12 @@ export const SkFileField: React.FC<SkMediaFieldProps> = ({
   const t = useTranslate();
   const [localError, setLocalError] = useState<SkMediaError | null>(null);
   const multiple = Boolean(options?.multiple);
-  const maxSizeMB = options?.storage?.maxSizeMB ?? options?.maxSizeMB ?? 10;
+  const maxSizeMB = skResolveEffectiveMaxSizeMB(options?.maxSizeMB, options?.storage?.maxSizeMB, 10);
 
   const uploader = skUseUpload({
     uploadUrl: options?.uploadUrl,
     storage: options?.storage,
+    maxSizeMB,
     getHeaders: options?.getHeaders,
     onUpload: options?.onUpload,
     isAr,
