@@ -10,7 +10,7 @@ import {
   type SkMediaFieldProps,
   type SkMediaValue,
 } from "../types";
-import { skValidateFile } from "../utils/validateFile";
+import { skResolveEffectiveMaxSizeMB, skValidateFile } from "../utils/validateFile";
 import { SkMediaErrorBanner } from "../ui/SkMediaError";
 import { SkMediaPreview, SkUploadProgressBar } from "../ui/SkMediaPreview";
 
@@ -27,7 +27,7 @@ export const SkAudioField: React.FC<SkMediaFieldProps> = ({
   const t = useTranslate();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const maxDurationSec = options?.maxDurationSec ?? 600;
-  const maxSizeMB = options?.storage?.maxSizeMB ?? options?.maxSizeMB ?? 15;
+  const maxSizeMB = skResolveEffectiveMaxSizeMB(options?.maxSizeMB, options?.storage?.maxSizeMB, 15);
 
   const recorder = skUseMediaRecorder({
     kind: "audio",
@@ -38,6 +38,7 @@ export const SkAudioField: React.FC<SkMediaFieldProps> = ({
   const uploader = skUseUpload({
     uploadUrl: options?.uploadUrl,
     storage: options?.storage,
+    maxSizeMB,
     getHeaders: options?.getHeaders,
     onUpload: options?.onUpload,
     isAr,
@@ -195,6 +196,9 @@ export const SkAudioField: React.FC<SkMediaFieldProps> = ({
               </div>
             </div>
           )}
+          <p className="w-full sk-text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {isAr ? `الحد الأقصى ${maxSizeMB} ميجابايت` : `Max ${maxSizeMB} MB`}
+          </p>
         </div>
       )}
 

@@ -10,7 +10,7 @@ import {
   type SkMediaFieldProps,
   type SkMediaValue,
 } from "../types";
-import { skValidateFile } from "../utils/validateFile";
+import { skResolveEffectiveMaxSizeMB, skValidateFile } from "../utils/validateFile";
 import { SkCameraSheet } from "../ui/SkCameraSheet";
 import { SkMediaErrorBanner } from "../ui/SkMediaError";
 import { SkMediaPreview, SkUploadProgressBar } from "../ui/SkMediaPreview";
@@ -30,7 +30,7 @@ export const SkVideoField: React.FC<SkMediaFieldProps> = ({
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const maxDurationSec = options?.maxDurationSec ?? 300;
-  const maxSizeMB = options?.storage?.maxSizeMB ?? options?.maxSizeMB ?? 50;
+  const maxSizeMB = skResolveEffectiveMaxSizeMB(options?.maxSizeMB, options?.storage?.maxSizeMB, 50);
   const facing = options?.facing ?? "environment";
 
   const recorder = skUseMediaRecorder({
@@ -44,6 +44,7 @@ export const SkVideoField: React.FC<SkMediaFieldProps> = ({
   const uploader = skUseUpload({
     uploadUrl: options?.uploadUrl,
     storage: options?.storage,
+    maxSizeMB,
     getHeaders: options?.getHeaders,
     onUpload: options?.onUpload,
     isAr,
@@ -156,6 +157,9 @@ export const SkVideoField: React.FC<SkMediaFieldProps> = ({
             <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t("sk.media.chooseFile", undefined, isAr ? "اختيار ملف" : "Choose file")}</span>
           </button>
+          <p className="w-full sk-text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {isAr ? `الحد الأقصى ${maxSizeMB} ميجابايت` : `Max ${maxSizeMB} MB`}
+          </p>
         </div>
       )}
 

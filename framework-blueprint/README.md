@@ -4,32 +4,62 @@
 
 ## 1. نظرة عامة
 - طبقة مشتقة باسم `sk` مبنية فوق `@refinedev/core` دون تعديل ملفات Refine الأصلية في `node_modules`.
-- بنية معيارية في مجلد واحد `src/sk/table/` مع نقطة تصدير عامة واحدة `src/sk/table/index.ts` (ويعاد تصديرها عبر `src/sk/index.ts`).
-- تضم 15 ميزة مستقلة (13 ميزة في `features/` + `import/` + `bulkEdit/`): كل ميزة تعمل كخطاف مستقل يرجع `{ state, actions, enabled }` مع مكون UI الخاص بها، ويمكن استيرادها واستخدامها منفردة بدون `<SkDataTable />`.
+- بنية معيارية داخل `src/sk/` تشمل `table/` و`ui/` و`media/` مع نقطة تصدير عامة واحدة `src/sk/index.ts`.
+- تضم 15 ميزة مستقلة في الجدول (13 ميزة في `features/` + `import/` + `bulkEdit/`): كل ميزة تعمل كخطاف مستقل يرجع `{ state, actions, enabled }` مع مكون UI الخاص بها، ويمكن استيرادها واستخدامها منفردة بدون `<SkDataTable />`.
 - كل ميزة تُفعَّل تلقائياً فقط إذا سمحت صلاحيات المستخدم (`GET /auth/me`) وقدرات الحقول (`GET /resources/:resource`).
 
 ## 2. التثبيت والاختبار
 ```bash
 npm install
-npm test        # تشغيل اختبارات Vitest لطبقة الصلاحيات والعقد والاستيراد والتعديل الجماعي
+npm test        # تشغيل اختبارات Vitest لطبقة الصلاحيات والعقد والاستيراد والتعديل الجماعي والوسائط
 npm run lint    # فحص TypeScript
 npm run build   # بناء الإنتاج
 ```
 
-## 3. بنية المجلد `src/sk/table/`
+## 3. بنية المجلد `src/sk/`
 ```text
-src/sk/table/
-  index.ts                      # نقطة التصدير العامة الوحيدة
-  core/                         # SkDataTable, skUseTable, types
-  ui/                           # SkResponsiveTable, SkRowShowModal, cellRenderer
-  contract/                     # skEnvelope, skResourceDefinition, skQueryBuilder, skQueryValidator, skBatch, skDataProvider, skAccessControlProvider
-  access/                       # skUseAccess, skCan, skPermissionMap, skResolveFeatures
-  features/                     # 13 ميزة مستقلة (hook + UI):
-    sorting/ filters/ search/ pagination/ selection/ columns/ density/
-    savedViews/ persistence/ export/ rowActions/ bulk/ create/
-  import/                       # معالج استيراد Excel/CSV (5 خطوات + كشف التطابق والتعارض + /batch)
-  bulkEdit/                     # التعديل الجماعي للحقول القابلة للكتابة مع مسح القيمة وإعادة محاولة الفاشلة
+src/sk/
+  index.ts                      # نقطة التصدير العامة الوحيدة (table + ui + media)
+  ui/                           # skUseFontScale, SkFontScaleControl (تحكم المستخدم بحجم الخط)
+  table/
+    index.ts                    # نقطة التصدير العامة للجدول
+    core/                       # SkDataTable, skUseTable, types
+    ui/                         # SkResponsiveTable, SkRowShowModal, cellRenderer
+    toolbar/                    # SkToolbar, SkActionGroup, SkOverflowMenu, skUseToolbarActions, skComputeToolbarActions
+    contract/                   # skEnvelope, skResourceDefinition, skQueryBuilder, skQueryValidator, skBatch, skDataProvider, skAccessControlProvider
+    access/                     # skUseAccess, skCan, skPermissionMap, skResolveFeatures
+    features/                   # 13 ميزة مستقلة (hook + UI):
+      sorting/ filters/ search/ pagination/ selection/ columns/ density/
+      savedViews/ persistence/ export/ rowActions/ bulk/ create/
+    import/                     # معالج استيراد Excel/CSV (5 خطوات + كشف التطابق والتعارض + /batch)
+    bulkEdit/                   # التعديل الجماعي للحقول القابلة للكتابة مع مسح القيمة وإعادة محاولة الفاشلة
+  media/
+    index.ts                    # التصدير العام لطبقة الوسائط
+    types.ts                    # SkMediaValue, SkMediaFieldType, SkMediaError, SkMediaStorageConfig
+    registry.ts                 # سجل أنواع حقول الوسائط (type -> React component)
+    capabilities.ts             # كشف القدرات (كاميرا، ميكروفون، BarcodeDetector، HTTPS، Capacitor)
+    adapters/                   # types.ts, web.ts, capacitor.ts (تحميل ديناميكي فقط على المنصات الأصلية), index.ts
+    fields/                     # SkFileField, SkImageField, SkBarcodeField, SkAudioField, SkVideoField, SkSignatureField
+    hooks/                      # skUseMediaPermissions, skUseMediaRecorder, skUseBarcodeScanner, skUseUpload
+    targets/                    # types.ts, resolveTarget.ts, skUseScanTarget.ts, SkScanButton.tsx
+    utils/                      # compressImage.ts, pickMimeType.ts, validateFile.ts
+    ui/                         # SkMediaPreview (يشمل SkUploadProgressBar وSkMediaCell), SkMediaError (يصدّر SkMediaErrorBanner), SkCameraSheet
+    __tests__/                  # اختبارات Vitest للوسائط ووجهات المسح ومزوّدات التخزين
 ```
+
+### ملفات `framework-blueprint/`
+| الملف | الغرض |
+| --- | --- |
+| `AI_PROMPT.md` | برومت جاهز لتوجيه الذكاء الاصطناعي لاستخدام الواجهة العامة فقط ومنع تعديل ملفات `src/sk/`. |
+| `llms.txt` | ملخص سريع للواجهات العامة وقواعد الاستخدام للذكاء الاصطناعي. |
+| `SERVER_MESSAGE_CONTRACT.md` | عقد رسائل السيرفر لحقول الوسائط (`table_columns`) وبنية `SkMediaValue` وخيارات `scan` و`storage`. |
+| `api-contract.yaml` | مواصفات OpenAPI 3.1.0 الإصدار `v0.8.0` للمصادقة والموارد والاستعلام و`/batch` ونقاط رفع الوسائط. |
+| `index.ts` | فهرس تصدير عام يعكس الواجهة العامة الحقيقية من `src/sk`. |
+| `examples/` | أمثلة تطبيقية مبسطة (مثل `basic-app.tsx`). |
+
+### معايير التصميم الدائمة
+- **شريط الأدوات والإفصاح التدريجي**: سطر واحد غير ملتف مع أولويات (`primary | secondary | overflow`) وتجميع الإجراءات المتقاربة وانتقال الباقي تلقائياً إلى `SkOverflowMenu` حسب عرض الحاوية (`ResizeObserver`) دون تجاوز مستويين؛ كما يتمدد `SkRowEditModal` دائماً وجميع النوافذ/القوائم المنبثقة على الشاشات الصغيرة (`<= 640px`) لملء الشاشة.
+- **قاعدة أحجام الخطوط**: تُستخدم أحجام الخطوط عبر متغيرات `--sk-text-*` فقط (ولا تُستخدم أحجام ثابتة بالبكسل إلا في حالات موثّقة)، مع تحكم المستخدم في `--sk-font-scale` عبر `SkFontScaleControl` و`skUseFontScale`.
 
 ## 4. البداية السريعة (`SkDataTable`)
 أقل إعداد ممكن يتطلب تمرير `columns` و `data` فقط، أو تمرير `resource` للربط مع الخادم وتفعيل الميزات المطلوبة:
@@ -99,10 +129,10 @@ function StandaloneFilterBar() {
 
 ## 7. عقد السيرفر (`api-contract.yaml v0.8.0`)
 - مغلف الاستجابة الموحّد: `{ ok: true, data, meta }` أو `{ ok: false, error: { code, message, details, retry_after }, meta }`.
-- المصادقة والتعريف: `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me` · `GET /resources/:resource`.
-- ترقيم Cursor مع `per_page` و`after` (مع `meta.next`/`meta.prev` واختياري `?include_total=true`).
-- الاستعلام والفلترة: `sort=-views,id` · `q=...` · `filter[field][op]=value` بالعمليات المعتمدة (`eq, ne, gt, gte, lt, lte, in, like`، مع التحقق المسبق عبر `skQueryValidator` لحدود `x-limits`).
-- التعديلات والعمليات الجماعية: `POST /batch` (و`?atomic=true`) بحد أقصى 100 عملية لكل دفعة ومعرفات `UUIDv7` وتفسير `OpResult` (`applied | ignored | rejected | rolled_back`).
+- المصادقة والتعريف: `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me` · `GET /resources/{resource}` (يتضمن `data.limits` للحدود المسماة `x-limits` في وصف العقد).
+- القراءة والاستعلام: `GET /{resource}` (مع `per_page`, `after`, `include_total`, `sort`, `q`, `filter[field][op]` بالعمليات `eq, ne, gt, gte, lt, lte, in, like` و`meta.next`/`meta.prev`/`meta.total`) · `GET /{resource}/{id}`.
+- التعديلات والعمليات الجماعية: `POST /batch` (و`?atomic=true`) بحد أقصى 100 عملية لكل دفعة ومعرفات `UUIDv7` وتفسير `OpResult` (`applied | ignored | rejected | rolled_back`). تُنفَّذ جميع عمليات الإنشاء والتعديل والحذف في `skDataProvider` عبر `POST /batch`.
+- رفع الوسائط (إضافة غير كاسرة للعقد): `POST /uploads` (multipart) · `POST /uploads/presign` (روابط موقّعة). *(غير مثبّتة في الخادم التجريبي `server.ts` وتُستدعى اختيارياً من `skUseUpload` عند ضبط `storage.provider`.)*
 
 ## 8. فصل المنصة والتحويل لتطبيق موبايل (Capacitor Android / iOS)
 - `src/platform/env.ts` يقرأ `VITE_API_URL`، و`platformStorageAdapter` يبدّل تلقائياً بين `@capacitor/preferences` و`localStorage`، و`platformShareFile` يشارك ملفات التصدير على الموبايل.

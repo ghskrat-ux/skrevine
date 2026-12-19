@@ -10,7 +10,7 @@ import {
   type SkMediaValue,
 } from "../types";
 import { skCompressImage } from "../utils/compressImage";
-import { skValidateFile } from "../utils/validateFile";
+import { skResolveEffectiveMaxSizeMB, skValidateFile } from "../utils/validateFile";
 import { SkMediaErrorBanner } from "../ui/SkMediaError";
 import { SkMediaPreview, SkUploadProgressBar } from "../ui/SkMediaPreview";
 
@@ -31,12 +31,13 @@ export const SkImageField: React.FC<SkMediaFieldProps> = ({
   const [localError, setLocalError] = useState<SkMediaError | null>(null);
 
   const facing = options?.facing ?? "environment";
-  const maxSizeMB = options?.storage?.maxSizeMB ?? options?.maxSizeMB ?? 1;
+  const maxSizeMB = skResolveEffectiveMaxSizeMB(options?.maxSizeMB, options?.storage?.maxSizeMB, 1);
   const maxWidthOrHeight = options?.maxWidthOrHeight ?? 1920;
 
   const uploader = skUseUpload({
     uploadUrl: options?.uploadUrl,
     storage: options?.storage,
+    maxSizeMB,
     getHeaders: options?.getHeaders,
     onUpload: options?.onUpload,
     isAr,
@@ -176,6 +177,9 @@ export const SkImageField: React.FC<SkMediaFieldProps> = ({
             <ImagePlus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t("sk.media.fromGallery", undefined, isAr ? "من المعرض" : "From Gallery")}</span>
           </button>
+          <p className="w-full sk-text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {isAr ? `الحد الأقصى ${maxSizeMB} ميجابايت` : `Max ${maxSizeMB} MB`}
+          </p>
         </div>
       )}
 

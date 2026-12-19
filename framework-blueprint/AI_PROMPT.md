@@ -16,7 +16,7 @@
    • مزودات Refine والعقد:
      - `skCreateDataProvider({ apiUrl, getHeaders, onUnauthorizedRefresh, onForbidden })`
      - `skCreateAccessControlProvider({ apiUrl, getHeaders })`
-     - `skUseAccess({ apiUrl, getHeaders, overrideAccess })` و `skCan(access, perm)`
+     - `skUseAccess({ apiUrl, getHeaders, overrideAccess })` و `skCan(access, perm)` و `skResolvePermissionName`
      - `skUseResourceDefinition({ resource, apiUrl, getHeaders, inlineDefinition })`
      - `skResolveFeatures({ requestedFeatures, resource, access, resourceDefinition, columns })`
 
@@ -28,17 +28,18 @@
       - `toolbar`: `{ overflow: "auto" | "always" | "never", maxVisible?: number, actionPriorities?: Record<string, "primary" | "secondary" | "overflow"> }`
       - اختياري: `apiUrl`, `getHeaders`, `persistKey`, `includeTotal`, `columnFilters`, `onExportFile`, `isAr`
       - عند بناء جدول مخصص بالكامل استخدم `skUseTable({ ... })` واربط مخرجاته بـ `<SkResponsiveTable />`.
+      - الأنواع الأساسية للجدول والصلاحيات: `SkDataTableProps`، `SkDataTableFeatures`، `SkResponsiveColumn`، `SkResourceDefinition`، `SkEffectiveAccess`، `SkResolvedFeaturesResult`.
 
    • الخطافات المستقلة (عند طلب ميزة مفردة بدون `<SkDataTable />`):
      - كل خطاف يرجع `{ state, actions, enabled }` (وإذا كانت `enabled: false` لا ينفذ شيئاً):
-     - `skUseSorting` | `skUseFilters` + `SkColumnFilterRow` / `SkCompactFilterPanel` / `SkFilterChips`
+     - `skUseSorting` | `skUseFilters` + `skFilterSchemaFromResourceDefinition` + `SkColumnFilterRow` / `SkCompactFilterPanel` / `SkFilterChips`
      - `skUseSearch` + `SkSearchInput` | `skUsePagination` + `SkPagination` | `skUseSelection`
      - `skUseColumns` + `SkColumnPicker` | `skUseDensity` + `SkDensitySwitcher`
      - `skUseSavedViews` + `SkSavedViewsMenu` | `skUsePersistence` (`skLocalStorageAdapter`)
-     - `skUseExport` + `SkExportButtons` | `skUseRowActions` + `SkRowActionsMenu` + `SkRowEditModal`
+     - `skUseExport` + `skExportRows` + `SkExportButtons` | `skUseRowActions` + `SkRowActionsMenu` + `SkRowEditModal`
      - `skUseBulkActions` + `SkBulkActionsBar` | `skUseCreateRecord` + `SkCreateButton` + `SkCreateModal`
      - `skUseImport` + `SkImportButton` + `SkImportWizard` | `skUseBulkEdit` + `SkBulkEditModal`
-     - `SkToolbar` | `SkActionGroup` | `SkOverflowMenu` | `skUseToolbarActions` | `SkRowShowModal`
+     - `SkToolbar` | `SkActionGroup` | `SkOverflowMenu` | `skUseToolbarActions` | `skComputeToolbarActions` | `SkRowShowModal`
      - `skUseFontScale` | `SkFontScaleControl` | `SK_FONT_SCALE_OPTIONS` (تحكم المستخدم بحجم الخط)
 
 2. معيار التحكم بكثافة الأدوات والإفصاح التدريجي والتفاعل بملء الشاشة (معيار دائم):
@@ -57,9 +58,10 @@
 4. الوسائط والحقول الخاصة (`src/sk/media/`):
    - يدعم الإطار أنواع الحقول التالية مباشرة داخل الفورم والجدول: `file`، `image`، `barcode`، `audio`، `video`، `signature`.
    - الاستيراد من الواجهة العامة فقط (`src/sk` أو `src/sk/media`):
-     - المكوّنات: `SkFileField`، `SkImageField`، `SkBarcodeField`، `SkAudioField`، `SkVideoField`، `SkSignatureField`، `SkMediaCell`، `SkMediaPreview`، `SkUploadProgressBar`، `SkCameraSheet`، `SkMediaError`.
+     - المكوّنات: `SkFileField`، `SkImageField`، `SkBarcodeField`، `SkAudioField`، `SkVideoField`، `SkSignatureField`، `SkScanButton`، `SkMediaCell`، `SkMediaPreview`، `SkUploadProgressBar`، `SkCameraSheet`، `SkMediaErrorBanner`.
      - السجل والقدرات والمحوّلات: `skRegisterMediaField`، `skGetMediaFieldComponent`، `skHasMediaField`، `skDetectMediaCapabilities`، `skGetMediaAdapter`.
-     - الخطافات: `skUseMediaPermissions`، `skUseMediaRecorder`، `skUseBarcodeScanner`، `skUseUpload`.
+     - الخطافات ومساعدات الوجهات: `skUseMediaPermissions`، `skUseMediaRecorder`، `skUseBarcodeScanner`، `skUseUpload`، `skUseScanTarget`، `skUseTableScanBinding`، `skResolveScanTarget`، `skSanitizeScannedValue`.
+     - الأنواع: `SkMediaValue`، `SkMediaError`، `SkMediaFieldType`، `SkMediaFieldOptions`، `SkMediaStorageProvider`، `SkMediaStorageConfig`، `SkScanTargetType`، `SkScanMode`، `SkScanOnMatch`، `SkScanOnNoMatch`، `SkScanConfig`، `SkScanTargetConfig`.
    - بنية القيمة المخزّنة: للحقول الثنائية `{ url, name, mime, size, width?, height?, duration? }` (رفع أولاً ثم تخزين البيانات الوصفية فقط)، وللباركود نص خام (`string`).
    - خيارات الحقل من السيرفر (`cellOptions` / `fieldDefinition`): `accept`، `maxSizeMB`، `maxDurationSec`، `multiple`، `facing` (`"user" | "environment"`)، `scan`، `storage`.
    - وجهات المسح القابلة للتهيئة (`src/sk/media/targets/`): `SkScanButton` و`skUseScanTarget` و`skUseTableScanBinding` تدعم `type: "field" | "search" | "columnFilter" | "lookup" | "addRow" | "callback"` مع `targetRef`/`targetKey` و`mode: "replace" | "append"` و`continuous` و`formats` و`onMatch: "openRow" | "select" | "focus" | "none"` و`onNoMatch: "none" | "alert" | "createRow"`. يتم تنظيف القيمة (`trim`) وعدم تنفيذها أو عرضها كـ HTML.

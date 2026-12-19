@@ -7,9 +7,12 @@ import type {
   SkMediaValue,
 } from "../types";
 
+import { skResolveEffectiveMaxSizeMB } from "../utils/validateFile";
+
 export interface SkUseUploadOptions {
   uploadUrl?: string;
   storage?: SkMediaStorageConfig;
+  maxSizeMB?: number;
   getHeaders?: () => Record<string, string>;
   onUpload?: SkMediaUploadHandler;
   isAr?: boolean;
@@ -63,6 +66,7 @@ function buildMetadataRef(
 export function skUseUpload({
   uploadUrl,
   storage,
+  maxSizeMB,
   getHeaders,
   onUpload,
   isAr = true,
@@ -84,7 +88,11 @@ export function skUseUpload({
   const effectiveUploadUrl = storage?.uploadUrl ?? uploadUrl;
   const pathTemplate = storage?.pathTemplate;
   const access = storage?.access;
-  const storageMaxSizeMB = storage?.maxSizeMB;
+  const effectiveMaxSizeMB = skResolveEffectiveMaxSizeMB(
+    maxSizeMB,
+    storage?.maxSizeMB,
+    0
+  );
 
   useEffect(() => {
     return () => {
@@ -152,12 +160,12 @@ export function skUseUpload({
       lastJobRef.current = { blob, meta };
       setError(null);
 
-      if (storageMaxSizeMB && blob.size > storageMaxSizeMB * 1024 * 1024) {
+      if (effectiveMaxSizeMB > 0 && blob.size > effectiveMaxSizeMB * 1024 * 1024) {
         setError({
           code: "FILE_TOO_LARGE",
           message: isAr
-            ? `حجم الملف يتجاوز الحد المسموح للتخزين (${storageMaxSizeMB} ميجابايت).`
-            : `File size exceeds storage limit (${storageMaxSizeMB} MB).`,
+            ? `حجم الملف يتجاوز الحد المسموح (${effectiveMaxSizeMB} ميجابايت).`
+            : `File size exceeds the maximum limit (${effectiveMaxSizeMB} MB).`,
           recoverable: true,
         });
         return null;
@@ -279,7 +287,7 @@ export function skUseUpload({
         setIsUploading(false);
       }
     },
-    [access, effectiveUploadUrl, isAr, pathTemplate, provider, sendXhr, storageMaxSizeMB]
+    [access, effectiveMaxSizeMB, effectiveUploadUrl, isAr, pathTemplate, provider, sendXhr]
   );
 
   const retry = useCallback(async (): Promise<SkMediaValue | null> => {

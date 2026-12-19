@@ -13,6 +13,23 @@ export interface SkValidateFileResult {
   error: SkMediaError | null;
 }
 
+/**
+ * Resolves the effective max file size in MB across field `options.maxSizeMB`
+ * and `storage.maxSizeMB`. When both are positive finite numbers, the stricter
+ * (smaller) limit wins.
+ */
+export function skResolveEffectiveMaxSizeMB(
+  optionsMaxSizeMB: number | undefined,
+  storageMaxSizeMB: number | undefined,
+  fallbackMB: number
+): number {
+  const candidates = [optionsMaxSizeMB, storageMaxSizeMB].filter(
+    (n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0
+  );
+  if (candidates.length === 0) return fallbackMB;
+  return Math.min(...candidates);
+}
+
 function normalizeAcceptTokens(accept?: string | string[]): string[] {
   if (!accept) return [];
   const raw = Array.isArray(accept) ? accept : accept.split(",");

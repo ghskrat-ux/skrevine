@@ -1,4 +1,4 @@
-# llms.txt — ......ملخص سريع للذكاء الاصطناعي
+# llms.txt — ملخص سريع للذكاء الاصطناعي
 # دليل استخدام الواجهة العامة لإضافة sk فوق @refinedev/core — استخدم التوابع العامة فقط دون الغوص في الكود الداخلي.
 
 [AI Usage Rules — CRITICAL]
@@ -18,6 +18,7 @@
    - `<SkDataTable columns={...} resource="..." features={{ sorting, filters, search, pagination, selection, columnPicker, density, export, rowActions, create, savedViews, import, bulkEdit }} toolbar={{ overflow: "auto" | "always" | "never", maxVisible, actionPriorities }} />`
    - وضع محلي بدون سيرفر: `<SkDataTable columns={...} data={...} />`
    - جدول مخصص بالكامل: `skUseTable(...)` + `<SkResponsiveTable ... />` + `<SkRowShowModal />`
+   - الأنواع الأساسية للجدول والصلاحيات: `SkDataTableProps`, `SkDataTableFeatures`, `SkResponsiveColumn`, `SkResourceDefinition`, `SkEffectiveAccess`, `SkResolvedFeaturesResult`
 
 3) Progressive Disclosure Toolbar & Standalone Feature Hooks:
    - Standard (permanent): single-row toolbar (`primary` stays visible, `Data` & `View` grouped, overflow into WAI-ARIA `SkOverflowMenu` by container width via ResizeObserver, max 2 disclosure levels); `SkRowEditModal` renders fullscreen on all viewports, and all interactive dialogs/menus/sheets expand to fullscreen on small screens (`<= 640px`) via global `sk-base.css` rules.
@@ -40,7 +41,7 @@
 
 4) Typography & User Font Scale:
    - `skUseFontScale()` -> `{ state: { scale, scaleKey, options }, actions: { setScale, setScaleByKey, resetScale } }`
-   - `<SkFontScaleControl />` (accessible header dropdown for `--sk-font-scale`: 0.9 / 1 / 1.15 / 1.3, min 44px touch targets)
+   - `<SkFontScaleControl />`, `SK_FONT_SCALE_OPTIONS` (accessible header dropdown for `--sk-font-scale`: 0.9 / 1 / 1.15 / 1.3, min 44px touch targets)
    - Rule: أحجام الخطوط تُستخدم عبر متغيرات --sk-text-* فقط، ولا تُستخدم أحجام ثابتة بالبكسل إلا في حالات موثّقة (`.sk-text-xs`..`.sk-text-2xl`, `--sk-text-xs`..`--sk-text-2xl`).
 
 5) Media & Special Input Fields (`src/sk/media`, re-exported from `src/sk`):
@@ -51,9 +52,10 @@
      - `scan`: `{ type: "field" | "search" | "columnFilter" | "lookup" | "addRow" | "callback", targetKey?, mode?: "replace" | "append", continuous?, formats?, onMatch?: "openRow" | "select" | "focus" | "none", onNoMatch?: "none" | "alert" | "createRow", matchKey? }`.
    - Configurable storage:
      - `storage`: `{ provider: "server" | "signedUrl" | "inline", uploadUrl?, pathTemplate?, access?: "public" | "private", maxSizeMB? }` (server computes final path & validates type/size/permissions; row stores metadata reference only).
-   - Components: `SkFileField`, `SkImageField`, `SkBarcodeField`, `SkAudioField`, `SkVideoField`, `SkSignatureField`, `SkScanButton`, `SkMediaCell`, `SkMediaPreview`, `SkUploadProgressBar`, `SkCameraSheet`, `SkMediaError`.
+   - Components: `SkFileField`, `SkImageField`, `SkBarcodeField`, `SkAudioField`, `SkVideoField`, `SkSignatureField`, `SkScanButton`, `SkMediaCell`, `SkMediaPreview`, `SkUploadProgressBar`, `SkCameraSheet`, `SkMediaErrorBanner`.
    - Registry & adapters: `skRegisterMediaField`, `skGetMediaFieldComponent`, `skHasMediaField`, `skDetectMediaCapabilities`, `skGetMediaAdapter`.
-   - Hooks: `skUseMediaPermissions`, `skUseMediaRecorder`, `skUseBarcodeScanner`, `skUseUpload`, `skUseScanTarget`, `skUseTableScanBinding`.
+   - Hooks & target helpers: `skUseMediaPermissions`, `skUseMediaRecorder`, `skUseBarcodeScanner`, `skUseUpload`, `skUseScanTarget`, `skUseTableScanBinding`, `skResolveScanTarget`, `skSanitizeScannedValue`.
+   - Types: `SkMediaValue`, `SkMediaError`, `SkMediaFieldType`, `SkMediaFieldOptions`, `SkMediaStorageProvider`, `SkMediaStorageConfig`, `SkScanTargetType`, `SkScanMode`, `SkScanOnMatch`, `SkScanOnNoMatch`, `SkScanConfig`, `SkScanTargetConfig`.
    - Excluded automatically from Bulk Edit (and from Excel Import unless `allowTextUrlImport: true`): `file`, `image`, `audio`, `video`, `signature` (`barcode` stays allowed).
 
 [Minimal Usage Examples]

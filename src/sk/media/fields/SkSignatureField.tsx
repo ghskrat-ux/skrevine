@@ -9,6 +9,7 @@ import {
   type SkMediaFieldProps,
   type SkMediaValue,
 } from "../types";
+import { skResolveEffectiveMaxSizeMB } from "../utils/validateFile";
 import { SkMediaErrorBanner } from "../ui/SkMediaError";
 import { SkMediaPreview, SkUploadProgressBar } from "../ui/SkMediaPreview";
 
@@ -56,9 +57,12 @@ export const SkSignatureField: React.FC<SkMediaFieldProps> = ({
   const [isDrawingOpen, setIsDrawingOpen] = useState(false);
   const [localError, setLocalError] = useState<SkMediaError | null>(null);
 
+  const maxSizeMB = skResolveEffectiveMaxSizeMB(options?.maxSizeMB, options?.storage?.maxSizeMB, 2);
+
   const uploader = skUseUpload({
     uploadUrl: options?.uploadUrl,
     storage: options?.storage,
+    maxSizeMB,
     getHeaders: options?.getHeaders,
     onUpload: options?.onUpload,
     isAr,
@@ -113,16 +117,21 @@ export const SkSignatureField: React.FC<SkMediaFieldProps> = ({
   return (
     <div className="space-y-2">
       {!readOnly && !isDrawingOpen && (
-        <button
-          type="button"
-          disabled={disabled || uploader.state.isUploading}
-          onClick={() => setIsDrawingOpen(true)}
-          aria-label={t("sk.media.openSignature", undefined, isAr ? "توقيع جديد" : "Add signature")}
-          className="sk-touch-target sk-focus-ring inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 sk-text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
-        >
-          <PenTool className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{currentMedia ? t("sk.media.replaceSignature", undefined, isAr ? "تغيير التوقيع" : "Replace signature") : t("sk.media.openSignature", undefined, isAr ? "توقيع جديد" : "Add signature")}</span>
-        </button>
+        <div className="space-y-1">
+          <button
+            type="button"
+            disabled={disabled || uploader.state.isUploading}
+            onClick={() => setIsDrawingOpen(true)}
+            aria-label={t("sk.media.openSignature", undefined, isAr ? "توقيع جديد" : "Add signature")}
+            className="sk-touch-target sk-focus-ring inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 sk-text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
+          >
+            <PenTool className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{currentMedia ? t("sk.media.replaceSignature", undefined, isAr ? "تغيير التوقيع" : "Replace signature") : t("sk.media.openSignature", undefined, isAr ? "توقيع جديد" : "Add signature")}</span>
+          </button>
+          <p className="sk-text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {isAr ? `الحد الأقصى ${maxSizeMB} ميجابايت` : `Max ${maxSizeMB} MB`}
+          </p>
+        </div>
       )}
 
       {!readOnly && isDrawingOpen && (

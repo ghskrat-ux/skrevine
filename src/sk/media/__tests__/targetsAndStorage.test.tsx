@@ -10,6 +10,12 @@ import {
   skUseTableScanBinding,
 } from "../targets";
 import { skUseUpload } from "../hooks/skUseUpload";
+import { skResolveEffectiveMaxSizeMB } from "../utils/validateFile";
+import { SkFileField } from "../fields/SkFileField";
+import { SkImageField } from "../fields/SkImageField";
+import { SkAudioField } from "../fields/SkAudioField";
+import { SkVideoField } from "../fields/SkVideoField";
+import { SkSignatureField } from "../fields/SkSignatureField";
 import { SkSearchInput } from "../../table/features/search/SkSearchInput";
 import { SkColumnFilterInput } from "../../table/features/filters/SkColumnFilterRow";
 import type { SkUseFiltersReturn } from "../../table/core/types";
@@ -483,5 +489,66 @@ describe("skUseUpload — configurable storage providers", () => {
       mime: "application/pdf",
       size: 4,
     });
+  });
+
+  it("enforces the stricter (smaller) maxSizeMB across options.maxSizeMB and storage.maxSizeMB", async () => {
+    expect(skResolveEffectiveMaxSizeMB(15, 10, 25)).toBe(10);
+    expect(skResolveEffectiveMaxSizeMB(5, 10, 25)).toBe(5);
+    expect(skResolveEffectiveMaxSizeMB(8, undefined, 25)).toBe(8);
+    expect(skResolveEffectiveMaxSizeMB(undefined, 12, 25)).toBe(12);
+    expect(skResolveEffectiveMaxSizeMB(undefined, undefined, 25)).toBe(25);
+    expect(skResolveEffectiveMaxSizeMB(0, -1, 25)).toBe(25);
+
+    const { result } = renderHook(() =>
+      skUseUpload({
+        maxSizeMB: 0.001,
+        storage: { provider: "inline", maxSizeMB: 10 },
+        isAr: false,
+      })
+    );
+    const bigBlob = new Blob([new Uint8Array(4096)], { type: "text/plain" });
+    let rejected: unknown = "unset";
+    await act(async () => {
+      rejected = await result.current.actions.upload(bigBlob, {
+        name: "big.txt",
+        mime: "text/plain",
+        size: bigBlob.size,
+      });
+    });
+    expect(rejected).toBeNull();
+    expect(result.current.state.error?.code).toBe("FILE_TOO_LARGE");
+
+    const fields = [
+      SkFileField,
+      SkImageField,
+      SkAudioField,
+      SkVideoField,
+      SkSignatureField,
+    ];
+    for (const Field of fields) {
+      render(
+        <Field
+          name="test_field"
+          value={null}
+          onChange={vi.fn()}
+          isAr={false}
+          options={{ maxSizeMB: 15, storage: { provider: "inline", maxSizeMB: 10 } }}
+        />
+      );
+      expect(screen.getByText("Max 10 MB")).toBeTruthy();
+      cleanup();
+
+      render(
+        <Field
+          name="test_field"
+          value={null}
+          onChange={vi.fn()}
+          isAr={false}
+          options={{ maxSizeMB: 5, storage: { provider: "inline", maxSizeMB: 10 } }}
+        />
+      );
+      expect(screen.getByText("Max 5 MB")).toBeTruthy();
+      cleanup();
+    }
   });
 });

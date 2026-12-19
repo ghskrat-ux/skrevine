@@ -53,6 +53,8 @@
 | `facing` | `"user" \| "environment"` | `"environment"` | توجيه الكاميرا الافتراضي (أمامية أو خلفية). |
 | `uploadUrl` | `string` | `"/api/uploads"` | عنوان نقطة رفع الملفات (اختياري). |
 | `allowTextUrlImport` | `boolean` | `false` | السماح بربط عمود نصي كرابط أثناء استيراد Excel فقط. |
+| `scan` | `object` (`SkScanConfig`) | `undefined` | تهيئة وجهة المسح وسلوكه (انظر القسم 5). |
+| `storage` | `object` (`SkMediaStorageConfig`) | `undefined` | تهيئة مزوّد التخزين والمسار وصلاحية الوصول والحد الأقصى (انظر القسم 6). |
 
 ## 4. مثال لرسالة `table_columns` من السيرفر
 
