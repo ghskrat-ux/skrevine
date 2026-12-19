@@ -9,6 +9,7 @@ import {
 import {
   Bell,
   BookOpen,
+  Boxes,
   Edit3,
   Eye,
   Filter,
@@ -39,6 +40,7 @@ import { ListExample } from "./components/ListExample";
 import { SkFiltersExample } from "./components/SkFiltersExample";
 import { SkResponsiveTableExample } from "./components/SkResponsiveTableExample";
 import { SkDataTableExample } from "./components/SkDataTableExample";
+import { SkShowcaseExample } from "./components/SkShowcaseExample";
 import { ShowExample } from "./components/ShowExample";
 import { CreateExample } from "./components/CreateExample";
 import { EditExample } from "./components/EditExample";
@@ -61,6 +63,7 @@ const SIDEBAR_ITEMS: Array<{
   { id: "skFilters", navKey: "nav.skFilters", icon: Filter },
   { id: "skResponsiveTable", navKey: "nav.skResponsiveTable", icon: Table2 },
   { id: "skDataTable", navKey: "nav.skDataTable", icon: LayoutGrid },
+  { id: "skShowcase", navKey: "nav.skShowcase", icon: Boxes },
   { id: "show", navKey: "nav.show", icon: Eye },
   { id: "create", navKey: "nav.create", icon: PlusSquare },
   { id: "edit", navKey: "nav.edit", icon: Edit3 },
@@ -150,7 +153,7 @@ const RefineWorkspace: React.FC = () => {
             type="button"
             onClick={() => handleSelectSection("list")}
             className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-              ["list", "skFilters", "skResponsiveTable", "skDataTable", "show", "create", "edit", "delete"].includes(
+              ["list", "skFilters", "skResponsiveTable", "skDataTable", "skShowcase", "show", "create", "edit", "delete"].includes(
                 activeSection
               )
                 ? "text-sky-700 font-semibold"
@@ -286,6 +289,7 @@ const RefineWorkspace: React.FC = () => {
           {activeSection === "skResponsiveTable" && <SkResponsiveTableExample />}
 
           {activeSection === "skDataTable" && <SkDataTableExample />}
+          {activeSection === "skShowcase" && <SkShowcaseExample isAr={isAr} />}
 
           {activeSection === "show" && (
             <ShowExample

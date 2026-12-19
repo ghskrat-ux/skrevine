@@ -41,6 +41,7 @@ export type RefineElementId =
   | "skFilters"
   | "skResponsiveTable"
   | "skDataTable"
+  | "skShowcase"
   | "show"
   | "create"
   | "edit"
