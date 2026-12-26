@@ -1,96 +1,97 @@
+/** Main application shell displaying the unified relational table, linked tables, and media lab. */
 import React, { useEffect, useState } from "react";
-import {
-  Refine,
-  useGetIdentity,
-  useGetLocale,
-  useSetLocale,
-  useTranslate,
-} from "@refinedev/core";
-import {
-  Bell,
-  BookOpen,
-  Boxes,
-  Edit3,
-  Eye,
-  Filter,
-  GitFork,
-  Globe,
-  Layers,
-  LayoutGrid,
-  List,
-  Menu,
-  PlusSquare,
-  Shield,
-  Table2,
-  Terminal,
-  Trash2,
-  UserCheck,
-  X,
-} from "lucide-react";
-import { dataProvider } from "./providers/dataProvider";
-import { authProvider } from "./providers/authProvider";
+import { Refine, useGetLocale, useInvalidate, useSetLocale } from "@refinedev/core";
+import { onAuthStateChanged } from "firebase/auth";
+import { Building2, Car, ClipboardList, Database, Layers, LogOut, Menu, Users, Wrench, X } from "lucide-react";
+import { auth, logOut } from "./lib/firebase";
+import { API_URL } from "./platform";
+import { authProvider, getAuthHeaders, setAuthSnapshot } from "./providers/authProvider";
 import { accessControlProvider } from "./providers/accessControlProvider";
-import { NotificationContainer, notificationProvider } from "./providers/notificationProvider";
+import { dataProvider } from "./providers/dataProvider";
 import { i18nProvider, subscribeLocale } from "./providers/i18nProvider";
+import { NotificationContainer, notificationProvider } from "./providers/notificationProvider";
 import { routerProvider } from "./providers/routerProvider";
-import type { RefineElementId, UserIdentity } from "./types";
+import { SkFontScaleControl, skClearAccess, skClearResourceDefinitionCache, skFetchAccess } from "./sk";
+import { AuthScreen } from "./workspace/AuthScreen";
+import { MediaToolsPanel } from "./workspace/MediaToolsPanel";
+import { RelatedTableView } from "./workspace/RelatedTableView";
+import { RoleSwitcher } from "./workspace/RoleSwitcher";
+import type { WorkspaceSectionId } from "./workspace/types";
+import { UnifiedRecordsView } from "./workspace/UnifiedRecordsView";
 
-import { OverviewSection } from "./components/OverviewSection";
-import { ListExample } from "./components/ListExample";
-import { SkFiltersExample } from "./components/SkFiltersExample";
-import { SkResponsiveTableExample } from "./components/SkResponsiveTableExample";
-import { SkDataTableExample } from "./components/SkDataTableExample";
-import { SkShowcaseExample } from "./components/SkShowcaseExample";
-import { ShowExample } from "./components/ShowExample";
-import { CreateExample } from "./components/CreateExample";
-import { EditExample } from "./components/EditExample";
-import { DeleteExample } from "./components/DeleteExample";
-import { RelationsExample } from "./components/RelationsExample";
-import { CustomExample } from "./components/CustomExample";
-import { AuthExample } from "./components/AuthExample";
-import { AccessExample } from "./components/AccessExample";
-import { NotificationsExample } from "./components/NotificationsExample";
-import { I18nExample } from "./components/I18nExample";
-import { SkFontScaleControl } from "./sk";
-
-const SIDEBAR_ITEMS: Array<{
-  id: RefineElementId;
-  navKey: string;
+const NAV_ITEMS: Array<{
+  id: WorkspaceSectionId;
+  ar: string;
+  en: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "overview", navKey: "nav.overview", icon: Layers },
-  { id: "list", navKey: "nav.list", icon: List },
-  { id: "skFilters", navKey: "nav.skFilters", icon: Filter },
-  { id: "skResponsiveTable", navKey: "nav.skResponsiveTable", icon: Table2 },
-  { id: "skDataTable", navKey: "nav.skDataTable", icon: LayoutGrid },
-  { id: "skShowcase", navKey: "nav.skShowcase", icon: Boxes },
-  { id: "show", navKey: "nav.show", icon: Eye },
-  { id: "create", navKey: "nav.create", icon: PlusSquare },
-  { id: "edit", navKey: "nav.edit", icon: Edit3 },
-  { id: "delete", navKey: "nav.delete", icon: Trash2 },
-  { id: "relations", navKey: "nav.relations", icon: GitFork },
-  { id: "custom", navKey: "nav.custom", icon: Terminal },
-  { id: "auth", navKey: "nav.auth", icon: UserCheck },
-  { id: "access", navKey: "nav.access", icon: Shield },
-  { id: "notifications", navKey: "nav.notifications", icon: Bell },
-  { id: "i18n", navKey: "nav.i18n", icon: Globe },
+  { id: "unified", ar: "الجدول الموحّد (الكل)", en: "Unified Table (All)", icon: Database },
+  { id: "workOrders", ar: "أوامر الشغل", en: "Work Orders", icon: ClipboardList },
+  { id: "vehicles", ar: "المركبات", en: "Vehicles", icon: Car },
+  { id: "customers", ar: "العملاء", en: "Customers", icon: Users },
+  { id: "branches", ar: "الفروع", en: "Branches", icon: Building2 },
+  { id: "tools", ar: "مختبر العناصر والوسائط", en: "Elements & Media Lab", icon: Wrench },
 ];
 
-const RefineWorkspace: React.FC = () => {
-  const t = useTranslate();
+const WorkspaceShell: React.FC = () => {
   const getLocale = useGetLocale();
   const setLocale = useSetLocale();
-  const { data: identity } = useGetIdentity<UserIdentity>();
+  const invalidate = useInvalidate();
+  const [locale, setLocalLocale] = useState<"ar" | "en">(() => (getLocale() === "en" ? "en" : "ar"));
+  const [active, setActive] = useState<WorkspaceSectionId>("unified");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const [locale, setLocalLocale] = useState<"ar" | "en">(
-    () => (getLocale() === "en" ? "en" : "ar")
-  );
-  const [activeSection, setActiveSection] = useState<RefineElementId>("overview");
-  const [selectedPostId, setSelectedPostId] = useState<string | number>(1);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  useEffect(() => subscribeLocale((next) => setLocalLocale(next)), []);
 
   useEffect(() => {
-    return subscribeLocale((next) => setLocalLocale(next));
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setAuthSnapshot(null, null);
+        skClearAccess();
+        skClearResourceDefinitionCache();
+        setSignedIn(false);
+        setUserEmail(null);
+        setAuthReady(true);
+        return;
+      }
+
+      try {
+        const token = await user.getIdToken();
+        setAuthSnapshot(token, {
+          id: user.uid,
+          name: user.displayName || user.email || "User",
+          email: user.email || "",
+          role: "admin",
+        });
+
+        const meRes = await fetch(`${API_URL}/auth/me`, { headers: getAuthHeaders() });
+        if (meRes.ok) {
+          const json = await meRes.json();
+          if (json?.ok && json.data) {
+            setAuthSnapshot(token, {
+              id: json.data.userId,
+              name: json.data.name,
+              email: json.data.email,
+              role: json.data.role,
+            });
+          }
+        }
+        skClearResourceDefinitionCache();
+        await skFetchAccess({ apiUrl: API_URL, getHeaders: getAuthHeaders, force: true });
+        setUserEmail(user.email);
+        setSignedIn(true);
+      } catch (err) {
+        console.error("Failed to initialize authenticated session:", err);
+        setSignedIn(false);
+      } finally {
+        setAuthReady(true);
+      }
+    });
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -103,102 +104,81 @@ const RefineWorkspace: React.FC = () => {
   }, [drawerOpen]);
 
   const isAr = locale === "ar";
-
-  const toggleLanguage = () => {
-    setLocale(isAr ? "en" : "ar");
-  };
-
-  const handleSelectSection = (id: RefineElementId) => {
-    setActiveSection(id);
+  const selectSection = (id: WorkspaceSectionId) => {
+    setActive(id);
     setDrawerOpen(false);
   };
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex items-center justify-center p-4">
+        <div className="sk-text-sm text-slate-600 dark:text-slate-300">
+          {isAr ? "جاري التحقق من الجلسة..." : "Checking session..."}
+        </div>
+      </div>
+    );
+  }
+
+  if (!signedIn) {
+    return <AuthScreen isAr={isAr} onToggleLocale={() => setLocale(isAr ? "en" : "ar")} />;
+  }
+
   return (
-    <div className="sk-app-root bg-slate-50 text-slate-900">
-      {/* 3-Zone Top Bar */}
-      <header className="sk-header sticky top-0 z-30 bg-white border-b border-slate-200 flex items-center justify-between gap-2 sm:gap-4 min-w-0 max-w-full">
+    <div className="sk-app-root bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="sk-header sticky top-0 z-30 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-4 min-w-0 max-w-full sk-no-print">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label={isAr ? "فتح القائمة" : "Open menu"}
             aria-expanded={drawerOpen}
-            className="sk-mobile-menu-btn p-1.5 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 shrink-0"
+            className="sk-mobile-menu-btn sk-touch-target min-w-[44px] min-h-[44px] p-1.5 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
           <a
-            href="#overview"
+            href="#unified"
             onClick={(e) => {
               e.preventDefault();
-              handleSelectSection("overview");
+              selectSection("unified");
             }}
-            className="sk-text-base font-bold tracking-tight text-slate-900 truncate min-w-0"
+            className="inline-flex items-center gap-2 sk-text-base font-bold tracking-tight text-slate-900 dark:text-white truncate min-w-0"
           >
-            {t("app.title")}
+            <Layers className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {isAr ? "قاعدة بيانات الصيانة الموحّدة" : "Unified Maintenance DB"}
+            </span>
           </a>
         </div>
 
-        <nav className="hidden md:flex items-center gap-6 sk-text-sm font-medium text-slate-600">
-          <button
-            type="button"
-            onClick={() => handleSelectSection("overview")}
-            className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-              activeSection === "overview" ? "text-sky-700 font-semibold" : ""
-            }`}
-          >
-            {isAr ? "نظرة عامة" : "Overview"}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectSection("list")}
-            className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-              ["list", "skFilters", "skResponsiveTable", "skDataTable", "skShowcase", "show", "create", "edit", "delete"].includes(
-                activeSection
-              )
-                ? "text-sky-700 font-semibold"
-                : ""
-            }`}
-          >
-            {isAr ? "البيانات والجدول" : "CRUD Data"}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectSection("auth")}
-            className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-              activeSection === "auth" || activeSection === "access"
-                ? "text-sky-700 font-semibold"
-                : ""
-            }`}
-          >
-            {isAr ? "الهوية والصلاحيات" : "Auth & Access"}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectSection("i18n")}
-            className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-              activeSection === "i18n" || activeSection === "notifications"
-                ? "text-sky-700 font-semibold"
-                : ""
-            }`}
-          >
-            {isAr ? "اللغة والتنبيهات" : "i18n & Alerts"}
-          </button>
-        </nav>
-
         <div className="flex items-center gap-1.5 shrink-0">
+          <RoleSwitcher
+            isAr={isAr}
+            onRoleChanged={() => {
+              setRefreshKey((k) => k + 1);
+              void invalidate({ invalidates: ["all"] });
+            }}
+          />
           <SkFontScaleControl />
           <button
             type="button"
-            onClick={toggleLanguage}
-            className="sk-touch-target min-h-[44px] px-3 py-2 sk-text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            onClick={() => setLocale(isAr ? "en" : "ar")}
+            className="sk-touch-target min-h-[44px] px-3 py-2 sk-text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             {isAr ? "English" : "العربية"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void logOut()}
+            title={userEmail || (isAr ? "تسجيل الخروج" : "Sign out")}
+            aria-label={isAr ? "تسجيل الخروج" : "Sign out"}
+            className="sk-touch-target min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shrink-0"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </header>
 
-      {/* Mobile Drawer Backdrop */}
       <div
         className="sk-drawer-backdrop"
         data-open={drawerOpen}
@@ -206,127 +186,91 @@ const RefineWorkspace: React.FC = () => {
         aria-hidden="true"
       />
 
-      {/* Main Workspace */}
       <div className="sk-shell flex-1">
-        {/* Sidebar: Every Element in Refine + sk Extensions (Drawer on small screens) */}
         <aside
           data-open={drawerOpen}
-          className="sk-sidebar bg-white border border-slate-200 rounded-lg p-2 space-y-1 lg:sticky lg:top-16"
+          className="sk-sidebar bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg p-2 space-y-1 lg:sticky lg:top-16 sk-no-print"
         >
-          <div className="px-2 py-1.5 flex items-center justify-between sk-text-xs text-slate-500 border-b border-slate-100 mb-1">
-            <span className="font-semibold text-slate-700">
-              {isAr ? "عناصر إطار Refine" : "Refine Elements"}
+          <div className="px-2 py-1.5 flex items-center justify-between sk-text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1">
+            <span className="font-semibold text-slate-800 dark:text-slate-100">
+              {isAr ? "الجداول والعناصر" : "Tables & Elements"}
             </span>
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label={isAr ? "إغلاق القائمة" : "Close menu"}
-                className="sk-sidebar-close-btn p-1 text-slate-500 hover:text-slate-800 rounded"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label={isAr ? "إغلاق القائمة" : "Close menu"}
+              className="sk-sidebar-close-btn sk-touch-target min-w-[44px] min-h-[44px] p-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex flex-col gap-1">
-            {SIDEBAR_ITEMS.map((item) => {
+            {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
-              const isActive = activeSection === item.id;
+              const isActive = active === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleSelectSection(item.id)}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-md sk-text-xs font-medium transition-colors whitespace-nowrap shrink-0 text-start ${
+                  onClick={() => selectSection(item.id)}
+                  className={`sk-touch-target min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-md sk-text-xs font-medium transition-colors whitespace-nowrap shrink-0 text-start ${
                     isActive
-                      ? "bg-sky-50 text-sky-800 font-semibold"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                      ? "bg-sky-50 dark:bg-sky-950 text-sky-900 dark:text-sky-100 font-semibold"
+                      : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800"
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-sky-600" : "text-slate-400"}`} />
-                  <span className="truncate">{t(item.navKey)}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-sky-600 dark:text-sky-400" : "text-slate-400 dark:text-slate-500"}`} />
+                  <span className="truncate">{isAr ? item.ar : item.en}</span>
                 </button>
               );
             })}
           </div>
-
-          <div className="pt-2 mt-1.5 border-t border-slate-100 px-2 py-1 sk-text-xs text-slate-500">
-            <span>{isAr ? "المستخدم:" : "User:"} </span>
-            <strong className="text-slate-800 font-medium">
-              {identity ? `${identity.name} (${identity.role})` : isAr ? "غير مسجل" : "Guest"}
-            </strong>
-          </div>
         </aside>
 
-        {/* Active Element Stage */}
-        <main
-          className={`min-w-0 ${
-            activeSection === "skResponsiveTable" ? "px-0" : "px-2 sm:px-0"
-          }`}
-        >
-          {activeSection === "overview" && (
-            <OverviewSection onSelectElement={(id) => setActiveSection(id)} />
-          )}
-
-          {activeSection === "list" && (
-            <ListExample
-              onShowPost={(id) => {
-                setSelectedPostId(id);
-                setActiveSection("show");
-              }}
-              onEditPost={(id) => {
-                setSelectedPostId(id);
-                setActiveSection("edit");
-              }}
-              onCreatePost={() => setActiveSection("create")}
+        <main className="min-w-0 px-2 sm:px-0">
+          {active === "unified" && <UnifiedRecordsView isAr={isAr} refreshKey={refreshKey} />}
+          {active === "workOrders" && (
+            <RelatedTableView
+              resource="work_orders"
+              title={isAr ? "جدول أوامر الشغل" : "Work Orders Table"}
+              subtitle={isAr ? "مرتبط بالمركبات والعملاء والفروع مع جميع حقول الوسائط." : "Linked to vehicles, customers, and branches with media fields."}
+              createLabel={isAr ? "إضافة أمر شغل" : "Add work order"}
+              isAr={isAr}
+              refreshKey={refreshKey}
             />
           )}
-
-          {activeSection === "skFilters" && <SkFiltersExample />}
-
-          {activeSection === "skResponsiveTable" && <SkResponsiveTableExample />}
-
-          {activeSection === "skDataTable" && <SkDataTableExample />}
-          {activeSection === "skShowcase" && <SkShowcaseExample isAr={isAr} />}
-
-          {activeSection === "show" && (
-            <ShowExample
-              selectedId={selectedPostId}
-              onChangeId={(id) => setSelectedPostId(id)}
+          {active === "vehicles" && (
+            <RelatedTableView
+              resource="vehicles"
+              title={isAr ? "جدول المركبات" : "Vehicles Table"}
+              subtitle={isAr ? "مرتبط بالعملاء (customerId) مع صور المركبات وأرقام VIN." : "Linked to customers with photos and ISO 3779 VINs."}
+              createLabel={isAr ? "إضافة مركبة" : "Add vehicle"}
+              isAr={isAr}
+              refreshKey={refreshKey}
             />
           )}
-
-          {activeSection === "create" && (
-            <CreateExample
-              onCreated={(newId) => {
-                setSelectedPostId(newId);
-                setActiveSection("list");
-              }}
+          {active === "customers" && (
+            <RelatedTableView
+              resource="customers"
+              title={isAr ? "جدول العملاء" : "Customers Table"}
+              subtitle={isAr ? "مرتبط بالفروع مع أزرار الاتصال والواتساب والرسائل والبريد." : "Linked to branches with call, SMS, WhatsApp, and email actions."}
+              createLabel={isAr ? "إضافة عميل" : "Add customer"}
+              isAr={isAr}
+              refreshKey={refreshKey}
             />
           )}
-
-          {activeSection === "edit" && (
-            <EditExample
-              selectedId={selectedPostId}
-              onChangeId={(id) => setSelectedPostId(id)}
+          {active === "branches" && (
+            <RelatedTableView
+              resource="branches"
+              title={isAr ? "جدول الفروع" : "Branches Table"}
+              subtitle={isAr ? "الفروع الرئيسية مع إحداثيات الموقع الجغرافي (GPS)." : "Workshop branches with GPS location coordinates."}
+              createLabel={isAr ? "إضافة فرع" : "Add branch"}
+              isAr={isAr}
+              refreshKey={refreshKey}
             />
           )}
-
-          {activeSection === "delete" && <DeleteExample />}
-
-          {activeSection === "relations" && <RelationsExample />}
-
-          {activeSection === "custom" && <CustomExample />}
-
-          {activeSection === "auth" && <AuthExample />}
-
-          {activeSection === "access" && <AccessExample />}
-
-          {activeSection === "notifications" && <NotificationsExample />}
-
-          {activeSection === "i18n" && <I18nExample />}
+          {active === "tools" && <MediaToolsPanel isAr={isAr} />}
         </main>
       </div>
 
@@ -345,25 +289,15 @@ export default function App() {
       i18nProvider={i18nProvider}
       routerProvider={routerProvider}
       resources={[
-        {
-          name: "posts",
-          list: "/posts",
-          create: "/posts/create",
-          edit: "/posts/edit/:id",
-          show: "/posts/show/:id",
-        },
-        {
-          name: "categories",
-          list: "/categories",
-        },
+        { name: "records", list: "/records" },
+        { name: "workOrders", list: "/workOrders" },
+        { name: "vehicles", list: "/vehicles" },
+        { name: "customers", list: "/customers" },
+        { name: "branches", list: "/branches" },
       ]}
-      options={{
-        syncWithLocation: false,
-        warnWhenUnsavedChanges: false,
-        disableTelemetry: true,
-      }}
+      options={{ syncWithLocation: false, warnWhenUnsavedChanges: false, disableTelemetry: true }}
     >
-      <RefineWorkspace />
+      <WorkspaceShell />
     </Refine>
   );
 }

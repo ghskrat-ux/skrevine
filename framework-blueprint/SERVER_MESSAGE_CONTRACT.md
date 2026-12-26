@@ -360,4 +360,14 @@
 - **الإملاء الصوتي (`speech`)**: يستخدم Web Speech API ولا يُدّعى دعم لهجة عراقية رسمياً؛ يجب الاختبار على الأجهزة.
 - **قراءة النص من صورة (`ocr`)**: تمر عبر `ai-assist` وجدول المراجعة البشرية إلزامياً قبل الحفظ؛ يُفضَّل الباركود/QR لقراءة `VIN`.
 
+## 10. الموارد التجريبية المترابطة (`server/demoDb/`)
+
+يدعم الخادم التجريبي `server.ts` خمسة موارد متوافقة مع `api-contract.yaml v0.8.0`:
+- `branches`: الفروع والورش (`name`, `city`, `phone`, `email`, `location`).
+- `customers`: العملاء (`name`, `phone`, `email`, `city`, `branchId`).
+- `vehicles`: المركبات (`plateNumber`, `vin`, `make`, `model`, `year`, `customerId`, `photo`).
+- `workOrders`: أوامر الشغل (`orderNo`, `title`, `status`, `priority`, `urgent`, `laborHours`, `totalCost`, `dueDate`, `vehicleId`, `customerId`, `branchId`, `barcode`, `catalogUrl`, `photo`, `attachment`, `voiceNote`, `videoClip`, `signature`, `location`, `assignedTech`, `internalNotes`).
+- `records`: عرض موحّد (Joined View) يدمج `workOrders` مع `vehicles` و`customers` و`branches` ويعكس التعديلات مباشرة عبر `POST /api/batch`.
+
+
 

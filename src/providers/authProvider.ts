@@ -1,55 +1,33 @@
-/** AuthProvider holding session tokens strictly in auth layer and syncing skUseAccess in memory. */
+/** AuthProvider backed by Firebase Authentication with on-demand ID tokens and DB-persisted roles. */
 import type { AuthProvider } from "@refinedev/core";
 import { API_URL } from "../platform";
+import { auth, getFreshIdToken, logOut, signInWithGoogle } from "../lib/firebase";
 import { skClearAccess, skClearResourceDefinitionCache, skFetchAccess } from "../sk/table";
 import type { DemoRole, UserIdentity } from "../types";
 
-const AUTH_IDENTITY_KEY = "refine_demo_identity";
+let inMemoryToken: string | null = null;
+let inMemoryUser: UserIdentity | null = null;
 
-let inMemoryToken: string | null = "demo-token-admin";
-let inMemoryRefreshToken: string | null = null;
-let inMemoryUser: UserIdentity | null = {
-  id: "usr-admin",
-  name: "سارة المنصور",
-  email: "admin@refine-demo.local",
-  role: "admin",
-};
-
-function readStoredIdentity(): UserIdentity | null {
-  try {
-    if (typeof window === "undefined") return inMemoryUser;
-    const raw = window.sessionStorage.getItem(AUTH_IDENTITY_KEY);
-    return raw ? (JSON.parse(raw) as UserIdentity) : inMemoryUser;
-  } catch {
-    return inMemoryUser;
-  }
+export function setAuthSnapshot(token: string | null, user: UserIdentity | null) {
+  inMemoryToken = token;
+  inMemoryUser = user;
 }
 
 export function getStoredUser(): UserIdentity | null {
-  return inMemoryUser ?? readStoredIdentity();
+  return inMemoryUser;
 }
 
 export function getAuthHeaders(): Record<string, string> {
-  if (!inMemoryToken) {
-    return { Authorization: "Bearer guest" };
-  }
+  if (!inMemoryToken) return {};
   return { Authorization: `Bearer ${inMemoryToken}` };
 }
 
 export async function refreshAuthSession(): Promise<boolean> {
-  if (!inMemoryRefreshToken) return false;
   try {
-    const res = await fetch(`${API_URL}/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken: inMemoryRefreshToken }),
-    });
-    if (!res.ok) return false;
-    const json = await res.json();
-    const data = json?.ok ? json.data : json;
-    if (!data?.token) return false;
-    inMemoryToken = data.token;
-    inMemoryRefreshToken = data.refreshToken ?? inMemoryRefreshToken;
+    const user = auth.currentUser;
+    if (!user) return false;
+    const freshToken = await user.getIdToken(true);
+    inMemoryToken = freshToken;
     return true;
   } catch {
     return false;
@@ -57,50 +35,84 @@ export async function refreshAuthSession(): Promise<boolean> {
 }
 
 export const authProvider: AuthProvider = {
-  login: async ({ email, name, role }) => {
-    const normalizedRole: DemoRole =
-      role === "editor" ? "editor" : role === "readonly" || role === "viewer" ? "readonly" : "admin";
+  login: async ({ role, usePopup }) => {
+    try {
+      if (usePopup || !auth.currentUser) {
+        const cred = await signInWithGoogle();
+        inMemoryToken = await cred.user.getIdToken();
+      } else {
+        inMemoryToken = await getFreshIdToken();
+      }
 
-    const res = await fetch(`${API_URL}/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, name, role: normalizedRole }),
-    });
-    const json = await res.json();
-    const payload = json?.ok ? json.data : json;
-    if (!res.ok || json?.ok === false) {
+      if (!inMemoryToken) {
+        return { success: false, error: new Error("Authentication required") };
+      }
+
+      if (role) {
+        const normalizedRole: DemoRole =
+          role === "editor" ? "editor" : role === "readonly" || role === "viewer" ? "readonly" : "admin";
+        const res = await fetch(`${API_URL}/auth/role`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...getAuthHeaders(),
+          },
+          body: JSON.stringify({ role: normalizedRole }),
+        });
+        const json = await res.json();
+        const payload = json?.ok ? json.data : json;
+        if (!res.ok || json?.ok === false) {
+          return {
+            success: false,
+            error: new Error(json?.error?.message || "Failed to update role"),
+          };
+        }
+        inMemoryUser = {
+          id: payload.userId,
+          name: payload.name,
+          email: payload.email,
+          role: payload.role,
+        };
+      } else {
+        const res = await fetch(`${API_URL}/auth/me`, { headers: getAuthHeaders() });
+        const json = await res.json();
+        if (res.ok && json?.ok) {
+          const payload = json.data;
+          inMemoryUser = {
+            id: payload.userId,
+            name: payload.name,
+            email: payload.email,
+            role: payload.role,
+          };
+        }
+      }
+
+      skClearResourceDefinitionCache();
+      await skFetchAccess({ apiUrl: API_URL, getHeaders: getAuthHeaders, force: true });
+
+      return {
+        success: true,
+        successNotification: {
+          message: "تم تسجيل الدخول بنجاح",
+          description: inMemoryUser ? `${inMemoryUser.name} (${inMemoryUser.role})` : undefined,
+        },
+      };
+    } catch (error) {
       return {
         success: false,
-        error: new Error(json?.error?.message || payload?.message || "Login failed"),
+        error: error instanceof Error ? error : new Error("Sign-in failed"),
       };
     }
-
-    inMemoryToken = payload.token;
-    inMemoryRefreshToken = payload.refreshToken ?? null;
-    inMemoryUser = payload.user;
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(AUTH_IDENTITY_KEY, JSON.stringify(payload.user));
-    }
-
-    skClearResourceDefinitionCache();
-    await skFetchAccess({ apiUrl: API_URL, getHeaders: getAuthHeaders, force: true });
-
-    return {
-      success: true,
-      successNotification: {
-        message: "تم تسجيل الدخول بنجاح",
-        description: `${payload.user.name} (${payload.user.role})`,
-      },
-    };
   },
 
   logout: async () => {
-    inMemoryToken = null;
-    inMemoryRefreshToken = null;
-    inMemoryUser = null;
-    if (typeof window !== "undefined") {
-      window.sessionStorage.removeItem(AUTH_IDENTITY_KEY);
+    try {
+      await logOut();
+    } catch {
+      // Ignore sign-out errors during cleanup
     }
+    inMemoryToken = null;
+    inMemoryUser = null;
     skClearAccess();
     skClearResourceDefinitionCache();
     return {
@@ -112,22 +124,15 @@ export const authProvider: AuthProvider = {
   },
 
   check: async () => {
-    const user = getStoredUser();
-    if (user && inMemoryToken) {
+    if (inMemoryUser && inMemoryToken) {
       return { authenticated: true };
     }
-    return {
-      authenticated: false,
-      logout: true,
-    };
+    return { authenticated: false, logout: true };
   },
 
-  getIdentity: async () => getStoredUser(),
+  getIdentity: async () => inMemoryUser,
 
-  getPermissions: async () => {
-    const user = getStoredUser();
-    return user?.role ?? "guest";
-  },
+  getPermissions: async () => inMemoryUser?.role ?? "guest",
 
   onError: async (error) => ({ error }),
 };

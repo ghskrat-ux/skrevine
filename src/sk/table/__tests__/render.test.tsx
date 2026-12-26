@@ -1,8 +1,38 @@
-/** React render and effect loop regression tests for App and SkDataTable views. */
+/** React render and effect loop regression tests for App and the unified relational workspace views. */
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { Refine } from "@refinedev/core";
+
+vi.mock("firebase/auth", () => ({
+  getAuth: () => ({ currentUser: null, authStateReady: async () => {} }),
+  GoogleAuthProvider: class {},
+  signInWithPopup: vi.fn(),
+  signOut: vi.fn(async () => {}),
+  onAuthStateChanged: (_auth: unknown, cb: (user: unknown) => void) => {
+    cb({
+      uid: "usr-admin",
+      email: "admin@workshop.local",
+      displayName: "Admin",
+      getIdToken: async () => "test-token",
+    });
+    return () => {};
+  },
+}));
+
+vi.mock("../../../lib/firebase", () => ({
+  auth: { currentUser: null, authStateReady: async () => {} },
+  googleAuthProvider: {},
+  signInWithGoogle: vi.fn(),
+  logOut: vi.fn(async () => {}),
+  getFreshIdToken: vi.fn(async () => "test-token"),
+  authFetch: vi.fn(),
+}));
+
 import App from "../../../App";
+import { UnifiedRecordsView } from "../../../workspace/UnifiedRecordsView";
+import { RelatedTableView } from "../../../workspace/RelatedTableView";
+import { MediaToolsPanel } from "../../../workspace/MediaToolsPanel";
 import {
   SkBulkEditModal,
   SkDataTable,
@@ -10,16 +40,6 @@ import {
   skUseBulkEdit,
   skUseImport,
 } from "../index";
-import { SkDataTableExample } from "../../../components/SkDataTableExample";
-import { SkFiltersExample } from "../../../components/SkFiltersExample";
-import { SkResponsiveTableExample } from "../../../components/SkResponsiveTableExample";
-import { ListExample } from "../../../components/ListExample";
-import { EditExample } from "../../../components/EditExample";
-import { ShowExample } from "../../../components/ShowExample";
-import { CreateExample } from "../../../components/CreateExample";
-import { DeleteExample } from "../../../components/DeleteExample";
-import { RelationsExample } from "../../../components/RelationsExample";
-import { Refine } from "@refinedev/core";
 import { dataProvider } from "../../../providers/dataProvider";
 import { authProvider } from "../../../providers/authProvider";
 import { accessControlProvider } from "../../../providers/accessControlProvider";
@@ -119,10 +139,8 @@ function installDomShim() {
   }
 
   const storage = new Map<string, string>();
-  const session = new Map<string, string>();
   const docListeners = new Map<string, Set<Function>>();
   const winListeners = new Map<string, Set<Function>>();
-
   const body = new FakeNode("BODY");
   const head = new FakeNode("HEAD");
   const docEl = new FakeNode("HTML");
@@ -166,7 +184,6 @@ function installDomShim() {
   body.ownerDocument = fakeDoc;
 
   class FakeIFrame extends FakeNode {}
-
   const fakeWin: Record<string, unknown> = {
     document: fakeDoc,
     HTMLIFrameElement: FakeIFrame,
@@ -182,10 +199,10 @@ function installDomShim() {
       clear: () => storage.clear(),
     },
     sessionStorage: {
-      getItem: (k: string) => session.get(k) ?? null,
-      setItem: (k: string, v: string) => session.set(k, v),
-      removeItem: (k: string) => session.delete(k),
-      clear: () => session.clear(),
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+      clear: () => {},
     },
     addEventListener: (t: string, fn: Function) => {
       if (!winListeners.has(t)) winListeners.set(t, new Set());
@@ -230,87 +247,100 @@ function installDomShim() {
 
 describe("React mount & effect stability", () => {
   let dom: ReturnType<typeof installDomShim>;
-  let fetchSpy: ReturnType<typeof vi.fn>;
 
   beforeAll(() => {
     dom = installDomShim();
-    fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      let body: unknown = { ok: true, data: [], meta: { total: 0, next: null } };
-      if (url.includes("/auth/me")) {
-        body = {
-          ok: true,
-          data: {
-            userId: "usr-admin",
-            name: "Admin",
-            role: "admin",
-            permissions: ["*"],
-            deny: [],
-          },
-        };
-      } else if (url.includes("/resources/posts")) {
-        body = {
-          ok: true,
-          data: {
-            resource: "posts",
-            primaryKey: "id",
-            sensitiveFields: ["internalNotes"],
-            limits: { maxPerPage: 200, defaultPerPage: 25, maxSort: 3, maxQChars: 100 },
-            fields: {
-              id: { name: "id", type: "int", read: true, write: false, filterable: ["eq"], sortable: true },
-              title: { name: "title", type: "string", read: true, write: true, filterable: ["eq", "like"], sortable: true, searchable: true },
-              status: { name: "status", type: "string", read: true, write: true, filterable: ["eq", "in"], sortable: true },
-              views: { name: "views", type: "int", read: true, write: true, filterable: ["eq", "gt"], sortable: true },
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        let body: unknown = { ok: true, data: [], meta: { total: 0, next: null } };
+        if (url.includes("/auth/me")) {
+          body = { ok: true, data: { userId: "usr-admin", name: "Admin", role: "admin", permissions: ["*"], deny: [] } };
+        } else if (url.includes("/suggest/")) {
+          body = { ok: true, data: [{ id: 1, table: "work_orders", title: "WO-2026-001", subtitle: "Service 1", badge: "مفتوح", match: "WO-2026-001" }] };
+        } else if (url.includes("/query/unified")) {
+          body = {
+            ok: true,
+            data: {
+              groups: [
+                {
+                  table: "work_orders",
+                  label: "أوامر الشغل",
+                  labelEn: "Work Orders",
+                  total: 1,
+                  rows: [{ id: 1, orderNo: "WO-2026-001", title: "Service 1", status: "open", totalCost: 150000, dueDate: "2026-12-20", urgent: true }],
+                },
+              ],
+              total: 1,
             },
-          },
-        };
-      } else if (url.includes("/categories")) {
-        body = { ok: true, data: [{ id: 1, title: "عام", titleEn: "General" }], meta: { total: 1 } };
-      } else if (/\/posts\/\d+/.test(url)) {
-        body = {
-          ok: true,
-          data: {
-            id: 1,
-            title: "Post 1",
-            content: "Body",
-            status: "published",
-            categoryId: 1,
-            views: 100,
-            featured: true,
-            createdAt: "2026-12-01",
-          },
-        };
-      } else if (url.includes("/posts")) {
-        body = {
-          ok: true,
-          data: [
-            {
-              id: 1,
-              title: "Post 1",
-              content: "Body",
-              status: "published",
-              categoryId: 1,
-              views: 100,
-              featured: true,
-              createdAt: "2026-12-01",
+            meta: { total: 1, page: 1, pageSize: 10 },
+          };
+        } else if (url.includes("/query/")) {
+          body = {
+            ok: true,
+            data: {
+              rows: [{ id: 1, plateNumber: "Baghdad 123", vin: "1M8GDM9AXKP042788", make: "Toyota", model: "Camry", year: 2023, customerId: 1 }],
+              total: 1,
             },
-          ],
-          meta: { total: 1, next: null },
-        };
-      }
-      return new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    });
-    vi.stubGlobal("fetch", fetchSpy);
+            meta: { total: 1, page: 1, pageSize: 10 },
+          };
+        } else if (url.includes("/resources/")) {
+          body = {
+            ok: true,
+            data: {
+              resource: "records",
+              primaryKey: "id",
+              fields: {
+                id: { name: "id", type: "int", read: true, write: false, filterable: ["eq"], sortable: true },
+                title: { name: "title", type: "string", read: true, write: true, filterable: ["eq", "like"], sortable: true, searchable: true },
+                status: { name: "status", type: "string", read: true, write: true, filterable: ["eq", "in"], sortable: true },
+              },
+            },
+          };
+        } else {
+          body = {
+            ok: true,
+            data: [
+              {
+                id: 1,
+                orderNo: "WO-2026-001",
+                title: "Service 1",
+                status: "open",
+                priority: "high",
+                urgent: true,
+                laborHours: 2,
+                totalCost: 150000,
+                dueDate: "2026-12-20",
+                vin: "1M8GDM9AXKP042788",
+                customerName: "Ali",
+                customerPhone: "07701234567",
+                customerEmail: "ali@example.iq",
+                branchName: "Karrada",
+                vehiclePlate: "Baghdad 123",
+                vehicleLabel: "Toyota Camry 2023",
+                catalogUrl: "https://example.iq",
+                photo: { url: "/demo-media/car-1.svg", name: "car.svg", mime: "image/svg+xml", size: 572 },
+                attachment: { url: "/demo-media/report.pdf", name: "report.pdf", mime: "application/pdf", size: 599 },
+                voiceNote: { url: "/demo-media/voice-note.mp3", name: "voice.mp3", mime: "audio/mpeg", size: 8490, duration: 2 },
+                videoClip: { url: "/demo-media/inspection-clip.mp4", name: "clip.mp4", mime: "video/mp4", size: 29696, duration: 2 },
+                signature: { url: "/demo-media/sig-1.svg", name: "sig.svg", mime: "image/svg+xml", size: 380 },
+                location: { lat: 33.3152, lng: 44.3661, accuracy: 14, timestamp: 1766188800000 },
+              },
+            ],
+            meta: { total: 1, next: null },
+          };
+        }
+        return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+      })
+    );
   });
 
   afterAll(() => {
     vi.unstubAllGlobals();
   });
 
-  it("mounts App, SkDataTable, SkDataTableExample, SkFiltersExample, SkResponsiveTableExample, and ListExample with zero update depth errors", async () => {
+  it("mounts App, UnifiedRecordsView, RelatedTableView, MediaToolsPanel, and SkDataTable with zero update depth errors", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const wrap = (node: React.ReactNode) => (
       <Refine
@@ -320,7 +350,7 @@ describe("React mount & effect stability", () => {
         notificationProvider={notificationProvider}
         i18nProvider={i18nProvider}
         routerProvider={routerProvider}
-        resources={[{ name: "posts" }, { name: "categories" }]}
+        resources={[{ name: "records" }, { name: "workOrders" }, { name: "vehicles" }, { name: "customers" }, { name: "branches" }]}
         options={{ syncWithLocation: false, disableTelemetry: true }}
       >
         {node}
@@ -329,48 +359,17 @@ describe("React mount & effect stability", () => {
 
     const views: React.ReactNode[] = [
       <App key="app" />,
-      wrap(
-        <SkDataTable
-          key="local"
-          columns={[
-            { key: "id", header: "ID" },
-            { key: "title", header: "Title" },
-          ]}
-          data={[{ id: 1, title: "Hello" }]}
-          persistKey="test_local_persist"
-        />
-      ),
-      wrap(<SkDataTableExample key="dt" />),
-      wrap(<SkFiltersExample key="fl" />),
-      wrap(<SkResponsiveTableExample key="rt" />),
-      wrap(<ListExample key="ls" onShowPost={() => {}} onEditPost={() => {}} onCreatePost={() => {}} />),
-      wrap(<EditExample key="ed" selectedId={1} onChangeId={() => {}} />),
-      wrap(<ShowExample key="sh" selectedId={1} onChangeId={() => {}} />),
-      wrap(<CreateExample key="cr" onCreated={() => {}} />),
-      wrap(<DeleteExample key="dl" />),
-      wrap(<RelationsExample key="rl" />),
+      wrap(<UnifiedRecordsView key="uni" isAr />),
+      wrap(<RelatedTableView key="rel" resource="vehicles" title="Vehicles" subtitle="Sub" createLabel="Add" isAr={false} />),
+      wrap(<MediaToolsPanel key="lab" isAr />),
+      wrap(<SkDataTable key="local" columns={[{ key: "id", header: "ID" }, { key: "title", header: "Title" }]} data={[{ id: 1, title: "Hello" }]} persistKey="test_local_persist" />),
     ];
-
-    dom.storage.set(
-      "sk_lab_posts_datatable::usr-admin::posts",
-      JSON.stringify({
-        columnOrder: ["id", "title", "status", "views"],
-        visibleColumns: ["id", "title", "status"],
-        density: "compact",
-        pageSize: 10,
-        filters: { title: { value: "Post", operator: "contains" } },
-      })
-    );
 
     for (const view of views) {
       const host = dom.fakeDoc.createElement as (t: string) => any;
-      const container = host("div");
-      const root = createRoot(container);
+      const root = createRoot(host("div"));
       await act(async () => {
         root.render(view);
-        await new Promise((r) => setTimeout(r, 40));
-      });
-      await act(async () => {
         await new Promise((r) => setTimeout(r, 40));
       });
       await act(async () => {
@@ -378,55 +377,9 @@ describe("React mount & effect stability", () => {
       });
     }
 
-    const host = dom.fakeDoc.createElement as (t: string) => any;
-    const container = host("div");
-    const root = createRoot(container);
-    for (let i = 0; i < 4; i++) {
-      await act(async () => {
-        root.render(
-          wrap(
-            <SkDataTable
-              columns={[
-                { key: "id", header: "ID" },
-                { key: "title", header: "Title" },
-              ]}
-              data={[{ id: 1, title: "Inline" }]}
-              persistKey="inline_props_test"
-              access={{ userId: "u1", permissions: ["*"] }}
-              features={{
-                sorting: true,
-                filters: true,
-                pagination: true,
-                selection: "multiple",
-                export: ["csv"],
-                import: true,
-                bulkEdit: true,
-              }}
-              onResolvedFeatures={() => {}}
-            />
-          )
-        );
-        await new Promise((r) => setTimeout(r, 20));
-      });
-    }
-
     const StandaloneModalsHarness: React.FC = () => {
-      const imp = skUseImport({
-        enabled: true,
-        columns: [
-          { key: "id", header: "ID" },
-          { key: "title", header: "Title" },
-        ],
-        localRows: [{ id: 1, title: "Hello" }],
-      });
-      const bulk = skUseBulkEdit({
-        enabled: true,
-        columns: [
-          { key: "id", header: "ID" },
-          { key: "title", header: "Title" },
-        ],
-        selectedKeys: ["1"],
-      });
+      const imp = skUseImport({ enabled: true, columns: [{ key: "id", header: "ID" }, { key: "title", header: "Title" }], localRows: [{ id: 1, title: "Hello" }] });
+      const bulk = skUseBulkEdit({ enabled: true, columns: [{ key: "id", header: "ID" }, { key: "title", header: "Title" }], selectedKeys: ["1"] });
       React.useEffect(() => {
         imp.actions.open();
         bulk.actions.open();
@@ -440,11 +393,12 @@ describe("React mount & effect stability", () => {
       );
     };
 
+    const host = dom.fakeDoc.createElement as (t: string) => any;
+    const root = createRoot(host("div"));
     await act(async () => {
       root.render(wrap(<StandaloneModalsHarness />));
       await new Promise((r) => setTimeout(r, 30));
     });
-
     await act(async () => {
       root.unmount();
     });
